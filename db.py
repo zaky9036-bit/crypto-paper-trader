@@ -1,0 +1,179 @@
+import sqlite3
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+DB_PATH = Path(__file__).resolve().parent / "trading_log.db"
+
+
+def get_conn() -> sqlite3.Connection:
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db() -> None:
+    with get_conn() as conn:
+        conn.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS predictions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                created_at TEXT NOT NULL,
+                candle_open_time_ms INTEGER NOT NULL,
+                symbol TEXT NOT NULL,
+                risk_tier TEXT NOT NULL,
+                timeframe TEXT NOT NULL,
+                signal TEXT NOT NULL,
+                entry_price REAL NOT NULL,
+                tp_price REAL,
+                sl_price REAL,
+                atr REAL,
+                rsi REAL,
+                ema_fast REAL,
+                ema_slow REAL,
+                ema_trend REAL,
+                trend_1h TEXT,
+                volume_ratio REAL,
+                confidence INTEGER,
+                reason TEXT,
+                status TEXT NOT NULL DEFAULT 'OPEN',
+                exit_price REAL,
+                exit_time TEXT,
+                pnl_gross_pct REAL DEFAULT 0.0,
+                pnl_net_pct REAL DEFAULT 0.0,
+                loss_category TEXT,
+                loss_analysis TEXT,
+                evaluated_at TEXT,
+                UNIQUE(symbol, timeframe, candle_open_time_ms)
+            );
+
+            CREATE TABLE IF NOT EXISTS market_snapshots (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                recorded_at TEXT NOT NULL,
+                candle_open_time_ms INTEGER NOT NULL,
+                symbol TEXT NOT NULL,
+                timeframe TEXT NOT NULL,
+                open_price REAL NOT NULL,
+                high_price REAL NOT NULL,
+                low_price REAL NOT NULL,
+                close_price REAL NOT NULL,
+                volume REAL NOT NULL,
+                rsi REAL,
+                ema_fast REAL,
+                ema_slow REAL,
+                atr REAL,
+                UNIQUE(symbol, timeframe, candle_open_time_ms)
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_pred_status ON predictions(status);
+            CREATE INDEX IF NOT EXISTS idx_pred_created ON predictions(created_at);
+            CREATE INDEX IF NOT EXISTS idx_pred_symbol_tf ON predictions(symbol, timeframe);
+            """
+        )
+
+
+def save_snapshot(row: Dict[str, Any]) -> None:
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO market_snapshots (
+                recorded_at, candle_open_time_ms, symbol, timeframe,
+                open_price, high_price, low_price, close_price, volume,
+                rsi, ema_fast, ema_slow, atr
+            ) VALUES (
+                :recorded_at, :candle_open_time_ms, :symbol, :timeframe,
+                :open_price, :high_price, :low_price, :close_price, :volume,
+                :rsi, :ema_fast, :ema_slow, :atr
+            )
+            """,
+            row,
+        )
+
+
+def save_prediction(row: Dict[str, Any]) -> Optional[int]:
+    with get_conn() as conn:
+        cur = conn.execute(
+            """
+            INSERT OR IGNORE INTO predictions (
+                created_at, candle_open_time_ms, symbol, risk_tier, timeframe,
+                signal, entry_price, tp_price, sl_price, atr, rsi,
+                ema_fast, ema_slow, ema_trend, trend_1h, volume_ratio,
+                confidence, reason, status
+            ) VALUES (
+                :created_at, :candle_open_time_ms, :symbol, :risk_tier, :timeframe,
+                :signal, :entry_price, :tp_price, :sl_price, :atr, :rsi,
+                :ema_fast, :ema_slow, :ema_trend, :trend_1h, :volume_ratio,
+                :confidence, :reason, :status
+            )
+            """,
+            row,
+        )
+        return cur.lastrowid if cur.rowcount > 0 else None
+
+
+def get_open_predictions() -> List[Dict[str, Any]]:
+    with get_conn() as conn:
+        rows = conn.execute(
+            "SELECT * FROM predictions WHERE status = 'OPEN' ORDER BY candle_open_time_ms ASC"
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+
+def update_prediction_result(
+    pred_id: int,
+    status: str,
+    exit_price: float,
+    exit_time: str,
+    pnl_gross_pct: float,
+    pnl_net_pct: float,
+    loss_category: Optional[str],
+    loss_analysis: Optional[str],
+    evaluated_at: str,
+) -> None:
+    with get_conn() as conn:
+        conn.execute(
+            """
+            UPDATE predictions
+            SET status = ?,
+                exit_price = ?,
+                exit_time = ?,
+                pnl_gross_pct = ?,
+                pnl_net_pct = ?,
+                loss_category = ?,
+                loss_analysis = ?,
+                evaluated_at = ?
+            WHERE id = ?
+            """,
+            (
+                status,
+                exit_price,
+                exit_time,
+                pnl_gross_pct,
+                pnl_net_pct,
+                loss_category,
+                loss_analysis,
+                evaluated_at,
+                pred_id,
+            ),
+        )
+
+
+def query_predictions_since(since_iso: str) -> List[Dict[str, Any]]:
+    with get_conn() as conn:
+        rows = conn.execute(
+            """
+            SELECT * FROM predictions
+            WHERE created_at >= ?
+            ORDER BY created_at ASC
+            """,
+            (since_iso,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+
+def get_all_predictions(limit: int = 500) -> List[Dict[str, Any]]:
+    with get_conn() as conn:
+        rows = conn.execute(
+            "SELECT * FROM predictions ORDER BY created_at DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+        return [dict(r) for r in rows]

@@ -1,0 +1,29 @@
+{
+  "timezone": "Asia/Jakarta",
+  "fee_round_trip_pct": 0.2,
+  "pairs": [
+    {
+      "symbol": "BTCUSDT",
+      "label": "BTC/USDT",
+      "risk_tier": "LOW_RISK",
+      "sl_atr_mult": 1.2,
+      "tp_atr_mult": 1.8,
+      "max_candles_15m": 16,
+      "max_candles_1h": 12
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "label": "DOGE/USDT",
+      "risk_tier": "HIGH_RISK",
+      "sl_atr_mult": 1.5,
+      "tp_atr_mult": 2.4,
+      "max_candles_15m": 16,
+      "max_candles_1h": 12
+    }
+  ],
+  "timeframes": ["15m", "1h"],
+  "binance_endpoints": [
+    "https://data-api.binance.vision/api/v3/klines",
+    "https://api.binance.com/api/v3/klines"
+  ]
+}

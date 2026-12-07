@@ -1,0 +1,330 @@
+import argparse
+import html
+import json
+from collections import Counter, defaultdict
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Dict, List
+
+from db import init_db, query_predictions_since
+
+BASE_DIR = Path(__file__).resolve().parent
+REPORTS_DIR = BASE_DIR / "reports"
+WIB = timezone(timedelta(hours=7))
+
+
+def now_wib() -> datetime:
+    return datetime.now(WIB)
+
+
+def summarize(rows: List[Dict[str, Any]], label: str, since_iso: str) -> Dict[str, Any]:
+    total_scans = len(rows)
+    wait_count = sum(1 for r in rows if r["signal"] == "WAIT")
+    trades = [r for r in rows if r["signal"] in ("BUY", "SELL")]
+    closed = [r for r in trades if r["status"] in ("WIN", "LOSS", "EXPIRED")]
+    open_trades = [r for r in trades if r["status"] == "OPEN"]
+
+    wins = [r for r in closed if r["status"] == "WIN"]
+    losses = [r for r in closed if r["status"] == "LOSS"]
+    expired = [r for r in closed if r["status"] == "EXPIRED"]
+
+    decided = len(wins) + len(losses)
+    winrate = round((len(wins) / decided) * 100.0, 2) if decided > 0 else 0.0
+    net_pnl = round(sum(float(r.get("pnl_net_pct") or 0.0) for r in closed), 3)
+    gross_pnl = round(sum(float(r.get("pnl_gross_pct") or 0.0) for r in closed), 3)
+
+    # Breakdown by symbol and timeframe
+    by_symbol: Dict[str, Dict[str, Any]] = defaultdict(
+        lambda: {"scans": 0, "trades": 0, "win": 0, "loss": 0, "expired": 0, "open": 0, "net_pnl_pct": 0.0}
+    )
+    by_tf: Dict[str, Dict[str, Any]] = defaultdict(
+        lambda: {"scans": 0, "trades": 0, "win": 0, "loss": 0, "expired": 0, "open": 0, "net_pnl_pct": 0.0}
+    )
+
+    for r in rows:
+        sym = r["symbol"]
+        tf = r["timeframe"]
+        by_symbol[sym]["scans"] += 1
+        by_tf[tf]["scans"] += 1
+        if r["signal"] in ("BUY", "SELL"):
+            by_symbol[sym]["trades"] += 1
+            by_tf[tf]["trades"] += 1
+            st = r["status"].lower()
+            if st in ("win", "loss", "expired", "open"):
+                by_symbol[sym][st] += 1
+                by_tf[tf][st] += 1
+            if r["status"] in ("WIN", "LOSS", "EXPIRED"):
+                pnl = float(r.get("pnl_net_pct") or 0.0)
+                by_symbol[sym]["net_pnl_pct"] = round(by_symbol[sym]["net_pnl_pct"] + pnl, 3)
+                by_tf[tf]["net_pnl_pct"] = round(by_tf[tf]["net_pnl_pct"] + pnl, 3)
+
+    # Equity curve (cumulative net PnL % over closed trades)
+    equity_curve = []
+    cum = 0.0
+    for r in closed:
+        cum = round(cum + float(r.get("pnl_net_pct") or 0.0), 3)
+        equity_curve.append(
+            {
+                "time": (r.get("exit_time") or r["created_at"])[5:16],
+                "symbol": r["symbol"],
+                "tf": r["timeframe"],
+                "status": r["status"],
+                "pnl": round(float(r.get("pnl_net_pct") or 0.0), 3),
+                "cum_pnl": cum,
+            }
+        )
+
+    # Loss causes
+    loss_counter = Counter()
+    loss_details = []
+    for r in closed:
+        if r["status"] == "LOSS" or (r["status"] == "EXPIRED" and float(r.get("pnl_net_pct") or 0.0) < 0):
+            cat = r.get("loss_category") or "LAINNYA"
+            loss_counter[cat] += 1
+            loss_details.append(
+                {
+                    "time": r["created_at"][:16],
+                    "symbol": r["symbol"],
+                    "timeframe": r["timeframe"],
+                    "signal": r["signal"],
+                    "pnl_net_pct": round(float(r.get("pnl_net_pct") or 0.0), 3),
+                    "category": cat,
+                    "analysis": r.get("loss_analysis") or "-",
+                }
+            )
+
+    return {
+        "report_type": label,
+        "generated_at_wib": now_wib().isoformat(timespec="seconds"),
+        "since_wib": since_iso,
+        "summary": {
+            "total_scans": total_scans,
+            "wait_count": wait_count,
+            "total_trades": len(trades),
+            "win": len(wins),
+            "loss": len(losses),
+            "expired": len(expired),
+            "open": len(open_trades),
+            "winrate_pct": winrate,
+            "gross_pnl_pct": gross_pnl,
+            "net_pnl_pct": net_pnl,
+        },
+        "by_symbol": dict(by_symbol),
+        "by_timeframe": dict(by_tf),
+        "equity_curve": equity_curve,
+        "loss_causes": dict(loss_counter.most_common()),
+        "loss_details": loss_details[-20:],
+        "recent_trades": [
+            {
+                "id": r["id"],
+                "time": r["created_at"][:16],
+                "symbol": r["symbol"],
+                "tf": r["timeframe"],
+                "signal": r["signal"],
+                "entry": r["entry_price"],
+                "tp": r["tp_price"],
+                "sl": r["sl_price"],
+                "status": r["status"],
+                "pnl_net_pct": r["pnl_net_pct"],
+                "reason": r["reason"],
+            }
+            for r in trades[-25:]
+        ],
+    }
+
+
+def build_svg_equity_chart(curve: List[Dict[str, Any]]) -> str:
+    w, h = 760, 220
+    pad_l, pad_r, pad_t, pad_b = 55, 20, 20, 35
+    if not curve:
+        return (
+            f'<svg viewBox="0 0 {w} {h}" width="100%" height="{h}" xmlns="http://www.w3.org/2000/svg">'
+            f'<rect width="{w}" height="{h}" rx="10" fill="#0f172a"/>'
+            f'<text x="{w/2}" y="{h/2}" fill="#94a3b8" font-size="14" text-anchor="middle">'
+            f'Belum ada trade yang tutup (WIN/LOSS/EXPIRED) di periode ini.'
+            f'</text></svg>'
+        )
+
+    vals = [0.0] + [p["cum_pnl"] for p in curve]
+    min_v = min(vals)
+    max_v = max(vals)
+    if max_v == min_v:
+        max_v += 1.0
+        min_v -= 1.0
+    span = max_v - min_v
+
+    plot_w = w - pad_l - pad_r
+    plot_h = h - pad_t - pad_b
+
+    def x_pos(i: int) -> float:
+        return pad_l + (plot_w * i / max(len(vals) - 1, 1))
+
+    def y_pos(v: float) -> float:
+        return pad_t + plot_h * (1.0 - (v - min_v) / span)
+
+    pts = " ".join(f"{x_pos(i):.1f},{y_pos(v):.1f}" for i, v in enumerate(vals))
+    zero_y = y_pos(0.0)
+    line_color = "#22c55e" if vals[-1] >= 0 else "#ef4444"
+
+    dots = []
+    for i, p in enumerate(curve, start=1):
+        c = "#22c55e" if p["pnl"] >= 0 else "#ef4444"
+        dots.append(
+            f'<circle cx="{x_pos(i):.1f}" cy="{y_pos(p["cum_pnl"]):.1f}" r="4" fill="{c}">'
+            f'<title>{html.escape(p["time"])} {p["symbol"]} {p["tf"]} {p["status"]} ({p["pnl"]:+.2f}%) | Cum: {p["cum_pnl"]:+.2f}%</title>'
+            f"</circle>"
+        )
+
+    return f"""<svg viewBox="0 0 {w} {h}" width="100%" height="{h}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="{w}" height="{h}" rx="10" fill="#0f172a"/>
+  <line x1="{pad_l}" y1="{zero_y:.1f}" x2="{w - pad_r}" y2="{zero_y:.1f}" stroke="#475569" stroke-dasharray="4 4"/>
+  <text x="{pad_l - 8}" y="{pad_t + 5}" fill="#94a3b8" font-size="11" text-anchor="end">{max_v:+.2f}%</text>
+  <text x="{pad_l - 8}" y="{zero_y + 4:.1f}" fill="#cbd5e1" font-size="11" text-anchor="end">0.00%</text>
+  <text x="{pad_l - 8}" y="{h - pad_b}" fill="#94a3b8" font-size="11" text-anchor="end">{min_v:+.2f}%</text>
+  <polyline fill="none" stroke="{line_color}" stroke-width="2.5" points="{pts}"/>
+  {''.join(dots)}
+  <text x="{pad_l}" y="{h - 10}" fill="#94a3b8" font-size="11">Start</text>
+  <text x="{w - pad_r}" y="{h - 10}" fill="#94a3b8" font-size="11" text-anchor="end">Latest ({vals[-1]:+.2f}%)</text>
+</svg>"""
+
+
+def render_html(data: Dict[str, Any]) -> str:
+    s = data["summary"]
+    svg = build_svg_equity_chart(data["equity_curve"])
+    pnl_color = "#22c55e" if s["net_pnl_pct"] >= 0 else "#ef4444"
+
+    sym_rows = ""
+    for sym, m in data["by_symbol"].items():
+        decided = m["win"] + m["loss"]
+        wr = (m["win"] / decided * 100.0) if decided > 0 else 0.0
+        sym_rows += (
+            f"<tr><td><b>{html.escape(sym)}</b></td><td>{m['scans']}</td><td>{m['trades']}</td>"
+            f"<td style='color:#22c55e'>{m['win']}</td><td style='color:#ef4444'>{m['loss']}</td>"
+            f"<td>{m['expired']}</td><td>{m['open']}</td><td>{wr:.1f}%</td>"
+            f"<td style='color:{'#22c55e' if m['net_pnl_pct']>=0 else '#ef4444'}'>{m['net_pnl_pct']:+.2f}%</td></tr>"
+        )
+    if not sym_rows:
+        sym_rows = "<tr><td colspan='9' style='text-align:center;color:#94a3b8'>Belum ada data</td></tr>"
+
+    tf_rows = ""
+    for tf, m in data["by_timeframe"].items():
+        decided = m["win"] + m["loss"]
+        wr = (m["win"] / decided * 100.0) if decided > 0 else 0.0
+        tf_rows += (
+            f"<tr><td><b>{html.escape(tf)}</b></td><td>{m['scans']}</td><td>{m['trades']}</td>"
+            f"<td style='color:#22c55e'>{m['win']}</td><td style='color:#ef4444'>{m['loss']}</td>"
+            f"<td>{m['expired']}</td><td>{m['open']}</td><td>{wr:.1f}%</td>"
+            f"<td style='color:{'#22c55e' if m['net_pnl_pct']>=0 else '#ef4444'}'>{m['net_pnl_pct']:+.2f}%</td></tr>"
+        )
+
+    loss_rows = ""
+    for d in data["loss_details"]:
+        loss_rows += (
+            f"<tr><td>{html.escape(d['time'])}</td><td>{html.escape(d['symbol'])} ({html.escape(d['timeframe'])})</td>"
+            f"<td>{html.escape(d['signal'])}</td><td style='color:#ef4444'>{d['pnl_net_pct']:+.2f}%</td>"
+            f"<td><code>{html.escape(d['category'])}</code></td><td>{html.escape(d['analysis'])}</td></tr>"
+        )
+    if not loss_rows:
+        loss_rows = "<tr><td colspan='6' style='text-align:center;color:#94a3b8'>Belum ada trade loss di periode ini.</td></tr>"
+
+    return f"""<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<title>Crypto Paper-Trader Recap ({html.escape(data['report_type'])})</title>
+<style>
+  body {{ font-family: system-ui, -apple-system, sans-serif; background:#020617; color:#e2e8f0; margin:0; padding:24px; }}
+  .wrap {{ max-width:920px; margin:0 auto; }}
+  h1,h2 {{ margin:0 0 12px 0; }}
+  .sub {{ color:#94a3b8; font-size:13px; margin-bottom:20px; }}
+  .cards {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:20px; }}
+  .card {{ background:#0f172a; border:1px solid #1e293b; border-radius:10px; padding:14px; }}
+  .card .k {{ font-size:12px; color:#94a3b8; }}
+  .card .v {{ font-size:22px; font-weight:700; margin-top:4px; }}
+  .box {{ background:#0f172a; border:1px solid #1e293b; border-radius:10px; padding:16px; margin-bottom:18px; }}
+  table {{ width:100%; border-collapse:collapse; font-size:13px; }}
+  th,td {{ padding:8px 10px; border-bottom:1px solid #1e293b; text-align:left; }}
+  th {{ color:#94a3b8; font-weight:600; }}
+  code {{ background:#1e293b; padding:2px 6px; border-radius:4px; font-size:12px; }}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Rekap Paper Trading — {html.escape(data['report_type'].upper())}</h1>
+  <div class="sub">Dibuat: {html.escape(data['generated_at_wib'])} | Periode sejak: {html.escape(data['since_wib'])}</div>
+
+  <div class="cards">
+    <div class="card"><div class="k">Total Scan</div><div class="v">{s['total_scans']}</div></div>
+    <div class="card"><div class="k">Total Entry</div><div class="v">{s['total_trades']}</div></div>
+    <div class="card"><div class="k">WIN / LOSS</div><div class="v"><span style="color:#22c55e">{s['win']}</span> / <span style="color:#ef4444">{s['loss']}</span></div></div>
+    <div class="card"><div class="k">Winrate</div><div class="v">{s['winrate_pct']:.1f}%</div></div>
+    <div class="card"><div class="k">Net PnL (after fee)</div><div class="v" style="color:{pnl_color}">{s['net_pnl_pct']:+.2f}%</div></div>
+    <div class="card"><div class="k">Masih OPEN</div><div class="v">{s['open']}</div></div>
+  </div>
+
+  <div class="box">
+    <h2>Grafik Cumulative Net PnL (%)</h2>
+    {svg}
+  </div>
+
+  <div class="box">
+    <h2>Performa per Koin (Low Risk vs High Risk)</h2>
+    <table>
+      <thead><tr><th>Pair</th><th>Scan</th><th>Entry</th><th>WIN</th><th>LOSS</th><th>EXP</th><th>OPEN</th><th>Winrate</th><th>Net PnL</th></tr></thead>
+      <tbody>{sym_rows}</tbody>
+    </table>
+  </div>
+
+  <div class="box">
+    <h2>Performa per Timeframe (15m vs 1h)</h2>
+    <table>
+      <thead><tr><th>TF</th><th>Scan</th><th>Entry</th><th>WIN</th><th>LOSS</th><th>EXP</th><th>OPEN</th><th>Winrate</th><th>Net PnL</th></tr></thead>
+      <tbody>{tf_rows}</tbody>
+    </table>
+  </div>
+
+  <div class="box">
+    <h2>Analisa Penyebab Kekalahan (LOSS)</h2>
+    <table>
+      <thead><tr><th>Waktu</th><th>Pair</th><th>Signal</th><th>Net PnL</th><th>Kategori</th><th>Penyebab</th></tr></thead>
+      <tbody>{loss_rows}</tbody>
+    </table>
+  </div>
+</div>
+</body>
+</html>"""
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Generate daily/weekly paper-trading recap")
+    parser.add_argument("--mode", choices=["daily", "weekly", "all"], default="daily")
+    args = parser.parse_args()
+
+    init_db()
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    now = now_wib()
+
+    if args.mode == "daily":
+        since = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    elif args.mode == "weekly":
+        since = (now - timedelta(days=7)).replace(hour=0, minute=0, second=0, microsecond=0)
+    else:
+        since = datetime(2020, 1, 1, tzinfo=WIB)
+
+    since_iso = since.isoformat(timespec="seconds")
+    rows = query_predictions_since(since_iso)
+    data = summarize(rows, args.mode, since_iso)
+
+    date_tag = now.strftime("%Y-%m-%d")
+    out_html = REPORTS_DIR / f"{args.mode}_{date_tag}.html"
+    latest_html = REPORTS_DIR / f"latest_{args.mode}.html"
+    html_content = render_html(data)
+    out_html.write_text(html_content, encoding="utf-8")
+    latest_html.write_text(html_content, encoding="utf-8")
+
+    data["html_report_path"] = str(out_html)
+    print(json.dumps(data, indent=2, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

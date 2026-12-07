@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<title>Crypto Paper-Trader Recap (all)</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; background:#020617; color:#e2e8f0; margin:0; padding:24px; }
+  .wrap { max-width:920px; margin:0 auto; }
+  h1,h2 { margin:0 0 12px 0; }
+  .sub { color:#94a3b8; font-size:13px; margin-bottom:20px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:20px; }
+  .card { background:#0f172a; border:1px solid #1e293b; border-radius:10px; padding:14px; }
+  .card .k { font-size:12px; color:#94a3b8; }
+  .card .v { font-size:22px; font-weight:700; margin-top:4px; }
+  .box { background:#0f172a; border:1px solid #1e293b; border-radius:10px; padding:16px; margin-bottom:18px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th,td { padding:8px 10px; border-bottom:1px solid #1e293b; text-align:left; }
+  th { color:#94a3b8; font-weight:600; }
+  code { background:#1e293b; padding:2px 6px; border-radius:4px; font-size:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Rekap Paper Trading — ALL</h1>
+  <div class="sub">Dibuat: 2026-12-07T17:06:17+07:00 | Periode sejak: 2020-01-01T00:00:00+07:00</div>
+
+  <div class="cards">
+    <div class="card"><div class="k">Total Scan</div><div class="v">14</div></div>
+    <div class="card"><div class="k">Total Entry</div><div class="v">5</div></div>
+    <div class="card"><div class="k">WIN / LOSS</div><div class="v"><span style="color:#22c55e">0</span> / <span style="color:#ef4444">0</span></div></div>
+    <div class="card"><div class="k">Winrate</div><div class="v">0.0%</div></div>
+    <div class="card"><div class="k">Net PnL (after fee)</div><div class="v" style="color:#ef4444">-0.83%</div></div>
+    <div class="card"><div class="k">Masih OPEN</div><div class="v">4</div></div>
+  </div>
+
+  <div class="box">
+    <h2>Grafik Cumulative Net PnL (%)</h2>
+    <svg viewBox="0 0 760 220" width="100%" height="220" xmlns="http://www.w3.org/2000/svg">
+  <rect width="760" height="220" rx="10" fill="#0f172a"/>
+  <line x1="55" y1="20.0" x2="740" y2="20.0" stroke="#475569" stroke-dasharray="4 4"/>
+  <text x="47" y="25" fill="#94a3b8" font-size="11" text-anchor="end">+0.00%</text>
+  <text x="47" y="24.0" fill="#cbd5e1" font-size="11" text-anchor="end">0.00%</text>
+  <text x="47" y="185" fill="#94a3b8" font-size="11" text-anchor="end">-0.83%</text>
+  <polyline fill="none" stroke="#ef4444" stroke-width="2.5" points="55.0,20.0 740.0,185.0"/>
+  <circle cx="740.0" cy="185.0" r="4" fill="#ef4444"><title>12-07T07:59 BTCUSDT 1h EXPIRED (-0.83%) | Cum: -0.83%</title></circle>
+  <text x="55" y="210" fill="#94a3b8" font-size="11">Start</text>
+  <text x="740" y="210" fill="#94a3b8" font-size="11" text-anchor="end">Latest (-0.83%)</text>
+</svg>
+  </div>
+
+  <div class="box">
+    <h2>Performa per Koin (Low Risk vs High Risk)</h2>
+    <table>
+      <thead><tr><th>Pair</th><th>Scan</th><th>Entry</th><th>WIN</th><th>LOSS</th><th>EXP</th><th>OPEN</th><th>Winrate</th><th>Net PnL</th></tr></thead>
+      <tbody><tr><td><b>BTCUSDT</b></td><td>7</td><td>3</td><td style='color:#22c55e'>0</td><td style='color:#ef4444'>0</td><td>1</td><td>2</td><td>0.0%</td><td style='color:#ef4444'>-0.83%</td></tr><tr><td><b>DOGEUSDT</b></td><td>7</td><td>2</td><td style='color:#22c55e'>0</td><td style='color:#ef4444'>0</td><td>0</td><td>2</td><td>0.0%</td><td style='color:#22c55e'>+0.00%</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="box">
+    <h2>Performa per Timeframe (15m vs 1h)</h2>
+    <table>
+      <thead><tr><th>TF</th><th>Scan</th><th>Entry</th><th>WIN</th><th>LOSS</th><th>EXP</th><th>OPEN</th><th>Winrate</th><th>Net PnL</th></tr></thead>
+      <tbody><tr><td><b>15m</b></td><td>8</td><td>2</td><td style='color:#22c55e'>0</td><td style='color:#ef4444'>0</td><td>0</td><td>2</td><td>0.0%</td><td style='color:#22c55e'>+0.00%</td></tr><tr><td><b>1h</b></td><td>6</td><td>3</td><td style='color:#22c55e'>0</td><td style='color:#ef4444'>0</td><td>1</td><td>2</td><td>0.0%</td><td style='color:#ef4444'>-0.83%</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="box">
+    <h2>Analisa Penyebab Kekalahan (LOSS)</h2>
+    <table>
+      <thead><tr><th>Waktu</th><th>Pair</th><th>Signal</th><th>Net PnL</th><th>Kategori</th><th>Penyebab</th></tr></thead>
+      <tbody><tr><td>2026-12-06T20:15</td><td>BTCUSDT (1h)</td><td>BUY</td><td style='color:#ef4444'>-0.83%</td><td><code>EXPIRED_SIDEWAYS</code></td><td>Posisi tidak menyentuh TP maupun SL setelah 12 candle (1h) dan ditutup rugi tipis karena market lambat/sideways.</td></tr></tbody>
+    </table>
+  </div>
+</div>
+</body>
+</html>

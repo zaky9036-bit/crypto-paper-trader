@@ -435,28 +435,30 @@ def classify_loss(
 def evaluate_open_trades(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
     open_trades = get_open_predictions()
     fee_pct = float(cfg.get("fee_round_trip_pct", 0.2))
-    pair_map = {p["symbol"]: p for p in cfg["pairs"]}
     endpoints = cfg["binance_endpoints"]
     results = []
 
     for pred in open_trades:
         symbol = pred["symbol"]
         tf = pred["timeframe"]
-        pair_cfg = pair_map.get(symbol, {})
-        max_candles = (
-            pair_cfg.get("max_candles_15m", 16)
-            if tf == "15m"
-            else pair_cfg.get("max_candles_1h", 12)
-        )
 
-        # Fetch candles starting right after the entry candle
+        # Pure TP & SL mode (no time expiry): scan all closed candles since entry (up to 1000 candles per page)
         tf_ms = 15 * 60 * 1000 if tf == "15m" else 60 * 60 * 1000
         start_ms = pred["candle_open_time_ms"] + tf_ms
-        candles = fetch_klines(symbol, tf, endpoints, limit=min(max_candles + 20, 500), start_time_ms=start_ms)
-
-        # Only evaluate candles that have already closed
         now_ms = int(now_wib().timestamp() * 1000)
-        closed_after = [c for c in candles if c["close_time"] <= now_ms]
+
+        closed_after: List[Dict[str, Any]] = []
+        cursor_ms = start_ms
+        for _ in range(5):  # Up to 5,000 candles (~52 days on 15m, ~208 days on 1h)
+            batch = fetch_klines(symbol, tf, endpoints, limit=1000, start_time_ms=cursor_ms)
+            if not batch:
+                break
+            batch_closed = [c for c in batch if c["close_time"] <= now_ms]
+            closed_after.extend(batch_closed)
+            if len(batch) < 1000:
+                break
+            cursor_ms = batch[-1]["open_time"] + tf_ms
+
         if not closed_after:
             continue
 
@@ -470,7 +472,7 @@ def evaluate_open_trades(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
         exit_time = None
         hit_idx = -1
 
-        for idx, c in enumerate(closed_after[:max_candles]):
+        for idx, c in enumerate(closed_after):
             if signal == "BUY":
                 hit_sl = c["low"] <= sl
                 hit_tp = c["high"] >= tp
@@ -492,13 +494,6 @@ def evaluate_open_trades(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
                 hit_idx = idx
                 break
 
-        if outcome is None and len(closed_after) >= max_candles:
-            last_c = closed_after[max_candles - 1]
-            outcome = "EXPIRED"
-            exit_price = last_c["close"]
-            exit_time = ms_to_wib_iso(last_c["close_time"])
-            hit_idx = max_candles - 1
-
         if outcome is None:
             continue
 
@@ -512,9 +507,6 @@ def evaluate_open_trades(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
         loss_note = None
         if outcome == "LOSS":
             loss_cat, loss_note = classify_loss(pred, closed_after, hit_idx)
-        elif outcome == "EXPIRED" and pnl_net < 0:
-            loss_cat = "EXPIRED_SIDEWAYS"
-            loss_note = f"Posisi tidak menyentuh TP maupun SL setelah {max_candles} candle ({tf}) dan ditutup rugi tipis karena market lambat/sideways."
 
         eval_ts = now_wib().isoformat(timespec="seconds")
         update_prediction_result(

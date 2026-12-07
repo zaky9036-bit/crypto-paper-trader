@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 from db import get_latest_intel, get_latest_watchlist, init_db, query_predictions_since
+from simulator import run_simulations
 
 BASE_DIR = Path(__file__).resolve().parent
 REPORTS_DIR = BASE_DIR / "reports"
@@ -95,11 +96,13 @@ def summarize(rows: List[Dict[str, Any]], label: str, since_iso: str) -> Dict[st
 
     latest_intel = get_latest_intel() or {}
     latest_watchlist = get_latest_watchlist() or {}
+    simulations = run_simulations()
     return {
         "report_type": label,
         "generated_at_wib": now_wib().isoformat(timespec="seconds"),
         "since_wib": since_iso,
         "active_watchlist": latest_watchlist,
+        "simulations_300k": simulations,
         "summary": {
             "total_scans": total_scans,
             "wait_count": wait_count,
@@ -264,6 +267,44 @@ def render_html(data: Dict[str, Any]) -> str:
     smart_money_html = _news_list_html(intel.get("smart_money_moves") or [])
     ipo_html = _news_list_html(intel.get("ipo_radar") or [])
 
+    sim = data.get("simulations_300k") or {}
+
+    def _idr(v: int) -> str:
+        sign = "-" if v < 0 else ""
+        return f"{sign}Rp {abs(v):,}".replace(",", ".")
+
+    sim_c_rows = ""
+    for p in sim.get("group_c_target_leverage") or []:
+        col = "#22c55e" if p["pnl_idr"] >= 0 else "#ef4444"
+        liq = " <span style='color:#ef4444;font-weight:700'>[LIQUIDATED]</span>" if p.get("liquidated") else ""
+        sim_c_rows += (
+            f"<tr><td><b>{html.escape(p['code'])}</b>{liq}<div style='font-size:11px;color:#94a3b8'>{html.escape(p['description'])}</div></td>"
+            f"<td><b>{_idr(p['balance_idr'])}</b></td>"
+            f"<td style='color:{col}'>{_idr(p['pnl_idr'])} ({p['pnl_pct']:+.2f}%)</td>"
+            f"<td>{p['win']}W/{p['loss']}L ({p['winrate_pct']:.0f}%)</td>"
+            f"<td>{p['max_drawdown_pct']:.1f}%</td>"
+            f"<td>{p['daily_target_hits']}x</td></tr>"
+        )
+
+    sim_a_rows = ""
+    for p in sim.get("group_a_split_pairs") or []:
+        col = "#22c55e" if p["pnl_idr"] >= 0 else "#ef4444"
+        sim_a_rows += (
+            f"<tr><td><b>{html.escape(p['name'])}</b></td><td>{_idr(p['balance_idr'])}</td>"
+            f"<td style='color:{col}'>{_idr(p['pnl_idr'])} ({p['pnl_pct']:+.2f}%)</td>"
+            f"<td>{p['win']}W/{p['loss']}L</td><td>{p['max_drawdown_pct']:.1f}%</td></tr>"
+        )
+
+    sim_b_rows = ""
+    for p in sim.get("group_b_single_allin") or []:
+        col = "#22c55e" if p["pnl_idr"] >= 0 else "#ef4444"
+        sim_b_rows += (
+            f"<tr><td><b>{html.escape(p['symbol'])}</b> <span style='font-size:11px;color:#94a3b8'>({html.escape(p['risk_tier'])})</span></td>"
+            f"<td>{_idr(p['balance_idr'])}</td>"
+            f"<td style='color:{col}'>{_idr(p['pnl_idr'])} ({p['pnl_pct']:+.2f}%)</td>"
+            f"<td>{p['win']}W/{p['loss']}L</td><td>{p['max_drawdown_pct']:.1f}%</td></tr>"
+        )
+
     return f"""<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -317,6 +358,26 @@ def render_html(data: Dict[str, Any]) -> str:
     <table>
       <thead><tr><th>TF</th><th>Scan</th><th>Entry</th><th>WIN</th><th>LOSS</th><th>EXP</th><th>OPEN</th><th>Winrate</th><th>Net PnL</th></tr></thead>
       <tbody>{tf_rows}</tbody>
+    </table>
+  </div>
+
+  <div class="box">
+    <h2>Simulasi Modal Rp 300.000 (Era Bersih v2.1 · Sejak {html.escape(str(sim.get('sim_start_wib', '-')))})</h2>
+    <div style="font-size:12px;color:#94a3b8;margin-bottom:10px">Trade v2.1 tertutup: <b>{sim.get('closed_v21_trades', 0)}</b> · Perbandingan Split 150k/150k vs All-In 300k vs Target &amp; Leverage</div>
+    <h3 style="margin:10px 0 6px;font-size:14px;color:#38bdf8">Grup C — Perbandingan Target (0.5–1.5%/hari vs $3–$5/hari) &amp; Leverage (1x vs 5x vs 15x)</h3>
+    <table>
+      <thead><tr><th>Profil Simulasi</th><th>Saldo Akhir</th><th>Net PnL</th><th>W/L</th><th>Max DD</th><th>Hit Target</th></tr></thead>
+      <tbody>{sim_c_rows}</tbody>
+    </table>
+    <h3 style="margin:14px 0 6px;font-size:14px;color:#a78bfa">Grup A — Split 50/50 (Rp 150.000 Low Risk + Rp 150.000 High Risk)</h3>
+    <table>
+      <thead><tr><th>Pasangan Koin</th><th>Saldo Akhir</th><th>Net PnL</th><th>W/L</th><th>Max DD</th></tr></thead>
+      <tbody>{sim_a_rows}</tbody>
+    </table>
+    <h3 style="margin:14px 0 6px;font-size:14px;color:#f472b6">Grup B — All-In 1 Koin (Rp 300.000 per Koin)</h3>
+    <table>
+      <thead><tr><th>Koin</th><th>Saldo Akhir</th><th>Net PnL</th><th>W/L</th><th>Max DD</th></tr></thead>
+      <tbody>{sim_b_rows}</tbody>
     </table>
   </div>
 

@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List
 
-from db import get_latest_intel, init_db, query_predictions_since
+from db import get_latest_intel, get_latest_watchlist, init_db, query_predictions_since
 
 BASE_DIR = Path(__file__).resolve().parent
 REPORTS_DIR = BASE_DIR / "reports"
@@ -94,10 +94,12 @@ def summarize(rows: List[Dict[str, Any]], label: str, since_iso: str) -> Dict[st
             )
 
     latest_intel = get_latest_intel() or {}
+    latest_watchlist = get_latest_watchlist() or {}
     return {
         "report_type": label,
         "generated_at_wib": now_wib().isoformat(timespec="seconds"),
         "since_wib": since_iso,
+        "active_watchlist": latest_watchlist,
         "summary": {
             "total_scans": total_scans,
             "wait_count": wait_count,

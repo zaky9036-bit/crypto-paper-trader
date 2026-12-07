@@ -9,14 +9,17 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from db import (
     get_latest_intel,
+    get_latest_watchlist,
     get_open_predictions,
     init_db,
+    save_daily_watchlist,
     save_intel_snapshot,
     save_prediction,
     save_snapshot,
     update_prediction_result,
 )
 from intel import collect_market_intel
+from screener import select_daily_pairs
 
 BASE_DIR = Path(__file__).resolve().parent
 CONFIG_PATH = BASE_DIR / "config.json"
@@ -26,6 +29,24 @@ WIB = timezone(timedelta(hours=7))
 def load_config() -> Dict[str, Any]:
     with open(CONFIG_PATH, "r", encoding="utf-8") as f:
         return json.load(f)
+
+
+def maybe_rotate_daily_pairs(cfg: Dict[str, Any], force: bool = False) -> Tuple[Dict[str, Any], Optional[Dict[str, Any]]]:
+    today_wib = now_wib().strftime("%Y-%m-%d")
+    if not force and cfg.get("watchlist_date_wib") == today_wib and get_latest_watchlist() is not None:
+        return cfg, None
+    try:
+        pairs, meta = select_daily_pairs(n_low=5, n_high=5)
+        if len(pairs) >= 6:
+            cfg["pairs"] = pairs
+            cfg["watchlist_date_wib"] = today_wib
+            with open(CONFIG_PATH, "w", encoding="utf-8") as f:
+                json.dump(cfg, f, indent=2, ensure_ascii=False)
+            save_daily_watchlist(meta)
+            return cfg, meta
+    except Exception:
+        pass
+    return cfg, None
 
 
 def now_wib() -> datetime:
@@ -635,9 +656,11 @@ def main() -> None:
 
     init_db()
     cfg = load_config()
+    cfg, rotated_meta = maybe_rotate_daily_pairs(cfg)
 
     output: Dict[str, Any] = {
         "timestamp_wib": now_wib().isoformat(timespec="seconds"),
+        "watchlist_rotated": rotated_meta,
         "evaluated": [],
         "scanned": [],
         "open_count": 0,

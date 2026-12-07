@@ -74,12 +74,43 @@ def init_db() -> None:
                 payload_json TEXT NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS daily_watchlists (
+                date_wib TEXT PRIMARY KEY,
+                selected_at_wib TEXT NOT NULL,
+                payload_json TEXT NOT NULL
+            );
+
             CREATE INDEX IF NOT EXISTS idx_pred_status ON predictions(status);
             CREATE INDEX IF NOT EXISTS idx_pred_created ON predictions(created_at);
             CREATE INDEX IF NOT EXISTS idx_pred_symbol_tf ON predictions(symbol, timeframe);
             CREATE INDEX IF NOT EXISTS idx_intel_recorded ON intel_snapshots(recorded_at);
             """
         )
+
+
+def save_daily_watchlist(meta: Dict[str, Any]) -> None:
+    import json
+
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT OR REPLACE INTO daily_watchlists (date_wib, selected_at_wib, payload_json)
+            VALUES (?, ?, ?)
+            """,
+            (meta["date_wib"], meta["selected_at_wib"], json.dumps(meta, ensure_ascii=False)),
+        )
+
+
+def get_latest_watchlist() -> Optional[Dict[str, Any]]:
+    import json
+
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT payload_json FROM daily_watchlists ORDER BY date_wib DESC LIMIT 1"
+        ).fetchone()
+        if not row:
+            return None
+        return json.loads(row["payload_json"])
 
 
 def save_intel_snapshot(intel: Dict[str, Any]) -> int:

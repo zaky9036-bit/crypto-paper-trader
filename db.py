@@ -196,6 +196,15 @@ def get_open_predictions() -> List[Dict[str, Any]]:
         return [dict(r) for r in rows]
 
 
+def has_open_position(symbol: str, timeframe: str) -> bool:
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT 1 FROM predictions WHERE symbol = ? AND timeframe = ? AND status = 'OPEN' LIMIT 1",
+            (symbol, timeframe),
+        ).fetchone()
+        return row is not None
+
+
 def update_prediction_result(
     pred_id: int,
     status: str,

@@ -11,6 +11,7 @@ from db import (
     get_latest_intel,
     get_latest_watchlist,
     get_open_predictions,
+    has_open_position,
     init_db,
     save_daily_watchlist,
     save_intel_snapshot,
@@ -280,41 +281,50 @@ def generate_signal(
         sell_score += 15
         reasons_sell.append("MACD histogram negatif")
 
-    # 5. Volume / Whale activity confirmation
+    # 5. Volume / Whale activity confirmation (MANDATORY for entry)
     if vol_ratio >= 2.2:
-        if c["close"] >= c["open"]:
-            buy_score += 20
+        if c["close"] > c["open"]:
+            buy_score += 22
             reasons_buy.append(f"Lonjakan volume whale beli ({vol_ratio:.2f}x)")
-        else:
-            sell_score += 20
+        elif c["close"] < c["open"]:
+            sell_score += 22
             reasons_sell.append(f"Lonjakan volume whale jual ({vol_ratio:.2f}x)")
-    elif vol_ratio >= 1.1:
-        if c["close"] >= c["open"]:
-            buy_score += 12
-            reasons_buy.append(f"Volume kuat ({vol_ratio:.2f}x rata-rata)")
-        else:
-            sell_score += 12
+    elif vol_ratio >= 1.15:
+        if c["close"] > c["open"]:
+            buy_score += 15
+            reasons_buy.append(f"Volume beli kuat ({vol_ratio:.2f}x rata-rata)")
+        elif c["close"] < c["open"]:
+            sell_score += 15
             reasons_sell.append(f"Volume jual kuat ({vol_ratio:.2f}x rata-rata)")
 
-    # 6. News, Smart Money & Fear/Greed Sentiment Modifier
+    # 6. News & Smart Money Sentiment Modifier
     news_score = int((coin_intel or {}).get("score", 0))
     if news_score >= 15:
-        buy_score += 10
+        buy_score += 8
         reasons_buy.append(f"Sentimen berita & smart-money positif ({news_score:+d})")
     elif news_score <= -15:
-        sell_score += 10
+        sell_score += 8
         reasons_sell.append(f"Sentimen berita negatif/FUD ({news_score:+d})")
 
-    if fng_value <= 25:
-        buy_score += 5
-        reasons_buy.append(f"Extreme Fear contrarian (F&G={fng_value})")
-    elif fng_value >= 80:
-        sell_score += 5
-        reasons_sell.append(f"Extreme Greed rawan koreksi (F&G={fng_value})")
+    # Anti-chase filter: avoid entering when price is already overextended > 1.5x ATR from EMA21
+    dist_from_ema21 = (close - ema21) / atr if atr > 0 else 0.0
+    overextended_buy = dist_from_ema21 > 1.5
+    overextended_sell = dist_from_ema21 < -1.5
 
-    # Decision threshold: require strong confluence (>= 70) and avoid counter-trend on 15m
-    min_score = 70
-    if buy_score >= min_score and buy_score > sell_score + 15 and not (timeframe == "15m" and trend_1h == "BEARISH"):
+    # Stricter thresholds: base 80, +5 extra caution against panic (Extreme Fear) or euphoria (Extreme Greed)
+    buy_threshold = 85 if fng_value <= 20 else 80
+    sell_threshold = 85 if fng_value >= 80 else 80
+
+    # Mandatory volume & directional candle confirmation to eliminate VOLUME_LEMAH losses
+    vol_ok_buy = vol_ratio >= 1.15 and c["close"] > c["open"] and not overextended_buy
+    vol_ok_sell = vol_ratio >= 1.15 and c["close"] < c["open"] and not overextended_sell
+
+    if (
+        vol_ok_buy
+        and buy_score >= buy_threshold
+        and buy_score > sell_score + 20
+        and not (timeframe == "15m" and trend_1h == "BEARISH")
+    ):
         sl = close - atr * sl_mult
         tp = close + atr * tp_mult
         return {
@@ -327,7 +337,12 @@ def generate_signal(
             "status": "OPEN",
         }
 
-    if sell_score >= min_score and sell_score > buy_score + 15 and not (timeframe == "15m" and trend_1h == "BULLISH"):
+    if (
+        vol_ok_sell
+        and sell_score >= sell_threshold
+        and sell_score > buy_score + 20
+        and not (timeframe == "15m" and trend_1h == "BULLISH")
+    ):
         sl = close + atr * sl_mult
         tp = close - atr * tp_mult
         return {
@@ -340,13 +355,19 @@ def generate_signal(
             "status": "OPEN",
         }
 
+    block_note = ""
+    if vol_ratio < 1.15:
+        block_note = f", volume lemah ({vol_ratio:.2f}x < 1.15x)"
+    elif overextended_buy or overextended_sell:
+        block_note = f", harga sudah terlalu jauh dari EMA21 ({dist_from_ema21:+.2f} ATR)"
+
     return {
         "signal": "WAIT",
         "entry_price": close,
         "tp_price": None,
         "sl_price": None,
         "confidence": max(buy_score, sell_score),
-        "reason": f"Belum ada setup kuat (tren 1h={trend_1h}, {timeframe}={tf_trend}, RSI={rsi:.1f}, news={news_score:+d}, F&G={fng_value}, skor BUY={buy_score}/SELL={sell_score}).",
+        "reason": f"Filter ketat v2.1: belum layak entry (tren 1h={trend_1h}, {timeframe}={tf_trend}, RSI={rsi:.1f}, news={news_score:+d}, F&G={fng_value}, skor BUY={buy_score}/{buy_threshold} SELL={sell_score}/{sell_threshold}{block_note}).",
         "status": "SKIPPED",
     }
 
@@ -597,6 +618,19 @@ def scan_market(cfg: Dict[str, Any], catchup_15m: int = 4, catchup_1h: int = 2) 
                 )
 
                 sig = generate_signal(metrics, trend_1h, pair, tf, coin_intel=c_intel, fng_value=fng_val)
+
+                # Anti-stacking lock: max 1 OPEN position per (symbol, timeframe)
+                if sig["signal"] in ("BUY", "SELL") and has_open_position(symbol, tf):
+                    sig = {
+                        "signal": "WAIT",
+                        "entry_price": sig["entry_price"],
+                        "tp_price": None,
+                        "sl_price": None,
+                        "confidence": sig["confidence"],
+                        "reason": f"Anti-stacking aktif: sudah ada posisi OPEN untuk {symbol} ({tf}), tidak menumpuk entry baru.",
+                        "status": "SKIPPED",
+                    }
+
                 candle_ts = ms_to_wib_iso(c["close_time"])
                 row = {
                     "created_at": candle_ts,

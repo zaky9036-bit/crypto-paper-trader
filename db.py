@@ -64,11 +64,58 @@ def init_db() -> None:
                 UNIQUE(symbol, timeframe, candle_open_time_ms)
             );
 
+            CREATE TABLE IF NOT EXISTS intel_snapshots (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                recorded_at TEXT NOT NULL,
+                fear_greed_value INTEGER,
+                fear_greed_label TEXT,
+                macro_news_score INTEGER,
+                macro_bias TEXT,
+                payload_json TEXT NOT NULL
+            );
+
             CREATE INDEX IF NOT EXISTS idx_pred_status ON predictions(status);
             CREATE INDEX IF NOT EXISTS idx_pred_created ON predictions(created_at);
             CREATE INDEX IF NOT EXISTS idx_pred_symbol_tf ON predictions(symbol, timeframe);
+            CREATE INDEX IF NOT EXISTS idx_intel_recorded ON intel_snapshots(recorded_at);
             """
         )
+
+
+def save_intel_snapshot(intel: Dict[str, Any]) -> int:
+    import json
+
+    fng = intel.get("fear_greed", {})
+    with get_conn() as conn:
+        cur = conn.execute(
+            """
+            INSERT INTO intel_snapshots (
+                recorded_at, fear_greed_value, fear_greed_label,
+                macro_news_score, macro_bias, payload_json
+            ) VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                intel["recorded_at"],
+                fng.get("value", 50),
+                fng.get("classification", "Neutral"),
+                intel.get("macro_news_score", 0),
+                intel.get("macro_bias", "NEUTRAL"),
+                json.dumps(intel, ensure_ascii=False),
+            ),
+        )
+        return int(cur.lastrowid)
+
+
+def get_latest_intel() -> Optional[Dict[str, Any]]:
+    import json
+
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT payload_json FROM intel_snapshots ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+        if not row:
+            return None
+        return json.loads(row["payload_json"])
 
 
 def save_snapshot(row: Dict[str, Any]) -> None:

@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List
 
-from db import init_db, query_predictions_since
+from db import get_latest_intel, init_db, query_predictions_since
 
 BASE_DIR = Path(__file__).resolve().parent
 REPORTS_DIR = BASE_DIR / "reports"
@@ -93,6 +93,7 @@ def summarize(rows: List[Dict[str, Any]], label: str, since_iso: str) -> Dict[st
                 }
             )
 
+    latest_intel = get_latest_intel() or {}
     return {
         "report_type": label,
         "generated_at_wib": now_wib().isoformat(timespec="seconds"),
@@ -114,11 +115,21 @@ def summarize(rows: List[Dict[str, Any]], label: str, since_iso: str) -> Dict[st
         "equity_curve": equity_curve,
         "loss_causes": dict(loss_counter.most_common()),
         "loss_details": loss_details[-20:],
+        "market_intel": {
+            "recorded_at": latest_intel.get("recorded_at"),
+            "fear_greed": latest_intel.get("fear_greed"),
+            "macro_news_score": latest_intel.get("macro_news_score"),
+            "macro_bias": latest_intel.get("macro_bias"),
+            "top_crypto_news": (latest_intel.get("top_crypto_news") or [])[:6],
+            "smart_money_moves": (latest_intel.get("smart_money_moves") or [])[:6],
+            "ipo_radar": (latest_intel.get("ipo_radar") or [])[:6],
+        },
         "recent_trades": [
             {
                 "id": r["id"],
                 "time": r["created_at"][:16],
                 "symbol": r["symbol"],
+                "risk_tier": r["risk_tier"],
                 "tf": r["timeframe"],
                 "signal": r["signal"],
                 "entry": r["entry_price"],
@@ -128,7 +139,7 @@ def summarize(rows: List[Dict[str, Any]], label: str, since_iso: str) -> Dict[st
                 "pnl_net_pct": r["pnl_net_pct"],
                 "reason": r["reason"],
             }
-            for r in trades[-25:]
+            for r in trades[-30:]
         ],
     }
 
@@ -227,6 +238,30 @@ def render_html(data: Dict[str, Any]) -> str:
     if not loss_rows:
         loss_rows = "<tr><td colspan='6' style='text-align:center;color:#94a3b8'>Belum ada trade loss di periode ini.</td></tr>"
 
+    intel = data.get("market_intel") or {}
+    fng = intel.get("fear_greed") or {}
+    fng_text = f"{fng.get('value', '-')} ({fng.get('classification', '-')})"
+
+    def _news_list_html(items: List[Dict[str, Any]]) -> str:
+        if not items:
+            return "<li style='color:#94a3b8'>Belum ada data intelijen.</li>"
+        out = []
+        for it in items:
+            t = html.escape(it.get("title", ""))
+            src = html.escape(it.get("source", ""))
+            lnk = html.escape(it.get("link", ""))
+            sc = it.get("sentiment_score", 0)
+            col = "#22c55e" if sc > 0 else ("#ef4444" if sc < 0 else "#94a3b8")
+            if lnk:
+                out.append(f"<li><a href='{lnk}' target='_blank' style='color:#93c5fd;text-decoration:none'>{t}</a> <span style='color:{col};font-size:12px'>[{src} {sc:+d}]</span></li>")
+            else:
+                out.append(f"<li>{t} <span style='color:{col};font-size:12px'>[{src} {sc:+d}]</span></li>")
+        return "".join(out)
+
+    crypto_news_html = _news_list_html(intel.get("top_crypto_news") or [])
+    smart_money_html = _news_list_html(intel.get("smart_money_moves") or [])
+    ipo_html = _news_list_html(intel.get("ipo_radar") or [])
+
     return f"""<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -281,6 +316,21 @@ def render_html(data: Dict[str, Any]) -> str:
       <thead><tr><th>TF</th><th>Scan</th><th>Entry</th><th>WIN</th><th>LOSS</th><th>EXP</th><th>OPEN</th><th>Winrate</th><th>Net PnL</th></tr></thead>
       <tbody>{tf_rows}</tbody>
     </table>
+  </div>
+
+  <div class="box">
+    <h2>Market Sentiment, Smart Money &amp; Radar IPO</h2>
+    <div style="margin-bottom:12px;font-size:13px;color:#cbd5e1">
+      Fear &amp; Greed: <b>{html.escape(fng_text)}</b> |
+      Macro News Score: <b>{intel.get('macro_news_score', 0)}</b> |
+      Bias: <b>{html.escape(str(intel.get('macro_bias', 'NEUTRAL')))}</b>
+    </div>
+    <h3 style="margin:10px 0 6px;font-size:14px;color:#93c5fd">Top Wealth / Smart Money &amp; Arus Institusi</h3>
+    <ul style="margin:0 0 12px 18px;padding:0;line-height:1.6;font-size:13px">{smart_money_html}</ul>
+    <h3 style="margin:10px 0 6px;font-size:14px;color:#fbbf24">Radar Perusahaan IPO &amp; Potensial IPO</h3>
+    <ul style="margin:0 0 12px 18px;padding:0;line-height:1.6;font-size:13px">{ipo_html}</ul>
+    <h3 style="margin:10px 0 6px;font-size:14px;color:#cbd5e1">Berita Crypto Terbaru</h3>
+    <ul style="margin:0 0 6px 18px;padding:0;line-height:1.6;font-size:13px">{crypto_news_html}</ul>
   </div>
 
   <div class="box">

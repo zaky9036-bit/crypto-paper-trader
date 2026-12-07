@@ -8,12 +8,15 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from db import (
+    get_latest_intel,
     get_open_predictions,
     init_db,
+    save_intel_snapshot,
     save_prediction,
     save_snapshot,
     update_prediction_result,
 )
+from intel import collect_market_intel
 
 BASE_DIR = Path(__file__).resolve().parent
 CONFIG_PATH = BASE_DIR / "config.json"
@@ -182,6 +185,8 @@ def generate_signal(
     trend_1h: str,
     pair_cfg: Dict[str, Any],
     timeframe: str,
+    coin_intel: Optional[Dict[str, Any]] = None,
+    fng_value: int = 50,
 ) -> Dict[str, Any]:
     c = metrics["candle"]
     close = c["close"]
@@ -197,7 +202,7 @@ def generate_signal(
     sl_mult = pair_cfg["sl_atr_mult"]
     tp_mult = pair_cfg["tp_atr_mult"]
 
-    # Volatility sanity check: avoid dead flat candles where ATR < 0.15% of price
+    # Volatility sanity check: avoid dead flat candles where ATR < 0.12% of price
     atr_pct = (atr / close) * 100.0 if close > 0 else 0.0
     if atr_pct < 0.12:
         return {
@@ -254,14 +259,37 @@ def generate_signal(
         sell_score += 15
         reasons_sell.append("MACD histogram negatif")
 
-    # 5. Volume confirmation
-    if vol_ratio >= 1.1:
+    # 5. Volume / Whale activity confirmation
+    if vol_ratio >= 2.2:
         if c["close"] >= c["open"]:
-            buy_score += 15
+            buy_score += 20
+            reasons_buy.append(f"Lonjakan volume whale beli ({vol_ratio:.2f}x)")
+        else:
+            sell_score += 20
+            reasons_sell.append(f"Lonjakan volume whale jual ({vol_ratio:.2f}x)")
+    elif vol_ratio >= 1.1:
+        if c["close"] >= c["open"]:
+            buy_score += 12
             reasons_buy.append(f"Volume kuat ({vol_ratio:.2f}x rata-rata)")
         else:
-            sell_score += 15
+            sell_score += 12
             reasons_sell.append(f"Volume jual kuat ({vol_ratio:.2f}x rata-rata)")
+
+    # 6. News, Smart Money & Fear/Greed Sentiment Modifier
+    news_score = int((coin_intel or {}).get("score", 0))
+    if news_score >= 15:
+        buy_score += 10
+        reasons_buy.append(f"Sentimen berita & smart-money positif ({news_score:+d})")
+    elif news_score <= -15:
+        sell_score += 10
+        reasons_sell.append(f"Sentimen berita negatif/FUD ({news_score:+d})")
+
+    if fng_value <= 25:
+        buy_score += 5
+        reasons_buy.append(f"Extreme Fear contrarian (F&G={fng_value})")
+    elif fng_value >= 80:
+        sell_score += 5
+        reasons_sell.append(f"Extreme Greed rawan koreksi (F&G={fng_value})")
 
     # Decision threshold: require strong confluence (>= 70) and avoid counter-trend on 15m
     min_score = 70
@@ -297,7 +325,7 @@ def generate_signal(
         "tp_price": None,
         "sl_price": None,
         "confidence": max(buy_score, sell_score),
-        "reason": f"Belum ada setup kuat (tren 1h={trend_1h}, {timeframe}={tf_trend}, RSI={rsi:.1f}, skor BUY={buy_score}/SELL={sell_score}).",
+        "reason": f"Belum ada setup kuat (tren 1h={trend_1h}, {timeframe}={tf_trend}, RSI={rsi:.1f}, news={news_score:+d}, F&G={fng_value}, skor BUY={buy_score}/SELL={sell_score}).",
         "status": "SKIPPED",
     }
 
@@ -476,14 +504,33 @@ def evaluate_open_trades(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
     return results
 
 
-def scan_market(cfg: Dict[str, Any], catchup_15m: int = 4, catchup_1h: int = 2) -> List[Dict[str, Any]]:
+def get_or_refresh_intel(cfg: Dict[str, Any], max_age_minutes: int = 45) -> Dict[str, Any]:
+    latest = get_latest_intel()
+    if latest and latest.get("recorded_at"):
+        try:
+            prev_dt = datetime.fromisoformat(latest["recorded_at"])
+            if (now_wib() - prev_dt) < timedelta(minutes=max_age_minutes):
+                return latest
+        except Exception:
+            pass
+    intel = collect_market_intel(cfg["pairs"])
+    save_intel_snapshot(intel)
+    return intel
+
+
+def scan_market(cfg: Dict[str, Any], catchup_15m: int = 4, catchup_1h: int = 2) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     endpoints = cfg["binance_endpoints"]
     new_records = []
     ts_now = now_wib().isoformat(timespec="seconds")
 
+    intel = get_or_refresh_intel(cfg)
+    fng_val = int(intel.get("fear_greed", {}).get("value", 50))
+    coin_sent_map = intel.get("coin_sentiment", {})
+
     for pair in cfg["pairs"]:
         symbol = pair["symbol"]
         risk_tier = pair["risk_tier"]
+        c_intel = coin_sent_map.get(symbol, {})
 
         # Fetch enough history so catchup slices still have 60+ candles for EMA50/RSI/ATR
         candles_1h = fetch_klines(symbol, "1h", endpoints, limit=130)
@@ -528,7 +575,7 @@ def scan_market(cfg: Dict[str, Any], catchup_15m: int = 4, catchup_1h: int = 2) 
                     }
                 )
 
-                sig = generate_signal(metrics, trend_1h, pair, tf)
+                sig = generate_signal(metrics, trend_1h, pair, tf, coin_intel=c_intel, fng_value=fng_val)
                 candle_ts = ms_to_wib_iso(c["close_time"])
                 row = {
                     "created_at": candle_ts,
@@ -572,7 +619,7 @@ def scan_market(cfg: Dict[str, Any], catchup_15m: int = 4, catchup_1h: int = 2) 
                         }
                     )
 
-    return new_records
+    return new_records, intel
 
 
 def main() -> None:
@@ -599,7 +646,15 @@ def main() -> None:
     if args.action in ("run", "evaluate"):
         output["evaluated"] = evaluate_open_trades(cfg)
     if args.action in ("run", "scan"):
-        output["scanned"] = scan_market(cfg)
+        scanned, intel = scan_market(cfg)
+        output["scanned"] = scanned
+        output["market_intel_summary"] = {
+            "fear_greed": intel.get("fear_greed"),
+            "macro_news_score": intel.get("macro_news_score"),
+            "macro_bias": intel.get("macro_bias"),
+            "smart_money_count": len(intel.get("smart_money_moves", [])),
+            "ipo_radar_count": len(intel.get("ipo_radar", [])),
+        }
 
     output["open_count"] = len(get_open_predictions())
     print(json.dumps(output, indent=2, ensure_ascii=False))

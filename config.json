@@ -5,20 +5,102 @@
     {
       "symbol": "BTCUSDT",
       "label": "BTC/USDT",
+      "keywords": ["bitcoin", "btc", "saylor", "microstrategy", "bitcoin etf", "blackrock"],
       "risk_tier": "LOW_RISK",
       "sl_atr_mult": 1.2,
       "tp_atr_mult": 1.8,
       "max_candles_15m": 16,
-      "max_candles_1h": 12
+      "max_candles_1h": 16
+    },
+    {
+      "symbol": "ETHUSDT",
+      "label": "ETH/USDT",
+      "keywords": ["ethereum", "eth", "vitalik", "ether etf"],
+      "risk_tier": "LOW_RISK",
+      "sl_atr_mult": 1.2,
+      "tp_atr_mult": 1.8,
+      "max_candles_15m": 16,
+      "max_candles_1h": 16
+    },
+    {
+      "symbol": "SOLUSDT",
+      "label": "SOL/USDT",
+      "keywords": ["solana", "sol"],
+      "risk_tier": "LOW_RISK",
+      "sl_atr_mult": 1.3,
+      "tp_atr_mult": 2.0,
+      "max_candles_15m": 16,
+      "max_candles_1h": 16
+    },
+    {
+      "symbol": "BNBUSDT",
+      "label": "BNB/USDT",
+      "keywords": ["bnb", "binance"],
+      "risk_tier": "LOW_RISK",
+      "sl_atr_mult": 1.2,
+      "tp_atr_mult": 1.8,
+      "max_candles_15m": 16,
+      "max_candles_1h": 16
+    },
+    {
+      "symbol": "LINKUSDT",
+      "label": "LINK/USDT",
+      "keywords": ["chainlink", "link"],
+      "risk_tier": "LOW_RISK",
+      "sl_atr_mult": 1.3,
+      "tp_atr_mult": 2.0,
+      "max_candles_15m": 16,
+      "max_candles_1h": 16
     },
     {
       "symbol": "DOGEUSDT",
       "label": "DOGE/USDT",
+      "keywords": ["dogecoin", "doge", "elon musk"],
       "risk_tier": "HIGH_RISK",
       "sl_atr_mult": 1.5,
       "tp_atr_mult": 2.4,
       "max_candles_15m": 16,
-      "max_candles_1h": 12
+      "max_candles_1h": 16
+    },
+    {
+      "symbol": "PEPEUSDT",
+      "label": "PEPE/USDT",
+      "keywords": ["pepe", "memecoin", "meme coin"],
+      "risk_tier": "HIGH_RISK",
+      "sl_atr_mult": 1.6,
+      "tp_atr_mult": 2.5,
+      "max_candles_15m": 16,
+      "max_candles_1h": 16
+    },
+    {
+      "symbol": "WIFUSDT",
+      "label": "WIF/USDT",
+      "keywords": ["dogwifhat", "wif", "solana meme"],
+      "risk_tier": "HIGH_RISK",
+      "sl_atr_mult": 1.6,
+      "tp_atr_mult": 2.5,
+      "max_candles_15m": 16,
+      "max_candles_1h": 16
+    },
+    {
+      "symbol": "BONKUSDT",
+      "label": "BONK/USDT",
+      "keywords": ["bonk", "solana meme"],
+      "risk_tier": "HIGH_RISK",
+      "sl_atr_mult": 1.6,
+      "tp_atr_mult": 2.5,
+      "max_candles_15m": 16,
+      "max_candles_1h": 16
+    },
+    {
+      "symbol": "FLOKIUSDT",
+      "label": "FLOKI/USDT",
+      "keywords": ["floki", "memecoin"],
+      "risk_tier": "HIGH_RISK",
+      "sl_atr_mult": 1.6,
+      "tp_atr_mult": 2.5,
+      "max_candles_15m": 16,
+      "max_candles_1h": 16
     }
   ],
   "timeframes": ["15m", "1h"],

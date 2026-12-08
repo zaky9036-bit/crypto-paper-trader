@@ -168,6 +168,7 @@ def analyze_candles(candles: List[Dict[str, Any]]) -> Dict[str, Any]:
     ema9 = calc_ema(closes, 9)
     ema21 = calc_ema(closes, 21)
     ema50 = calc_ema(closes, 50)
+    ema200 = calc_ema(closes, 200) if len(closes) >= 200 else ema50
     rsi = calc_rsi(closes, 14)
     atr = calc_atr(closed, 14)
     macd_val, macd_sig, macd_hist = calc_macd(closes)
@@ -186,12 +187,21 @@ def analyze_candles(candles: List[Dict[str, Any]]) -> Dict[str, Any]:
     else:
         trend = "SIDEWAYS"
 
+    # Macro 4h trend classification (using EMA50 & EMA200)
+    if last["close"] > ema200[-1] and ema21[-1] > ema50[-1]:
+        macro_trend = "BULLISH"
+    elif last["close"] < ema200[-1] and ema21[-1] < ema50[-1]:
+        macro_trend = "BEARISH"
+    else:
+        macro_trend = "SIDEWAYS"
+
     return {
         "candle": last,
         "prev_candle": prev,
         "ema9": ema9[-1],
         "ema21": ema21[-1],
         "ema50": ema50[-1],
+        "ema200": ema200[-1],
         "ema9_prev": ema9[-2] if len(ema9) >= 2 else ema9[-1],
         "ema21_prev": ema21[-2] if len(ema21) >= 2 else ema21[-1],
         "rsi": rsi,
@@ -199,7 +209,15 @@ def analyze_candles(candles: List[Dict[str, Any]]) -> Dict[str, Any]:
         "macd_hist": macd_hist,
         "vol_ratio": vol_ratio,
         "trend": trend,
+        "macro_trend": macro_trend,
     }
+
+
+def _is_stophunt_window_wib(close_time_ms: int) -> bool:
+    dt = datetime.fromtimestamp(close_time_ms / 1000.0, tz=WIB)
+    mins = dt.hour * 60 + dt.minute
+    # Block 06:00 - 07:30 WIB (23:00 - 00:30 UTC daily candle rollover stop-hunt window)
+    return 360 <= mins <= 450
 
 
 def generate_signal(
@@ -209,6 +227,8 @@ def generate_signal(
     timeframe: str,
     coin_intel: Optional[Dict[str, Any]] = None,
     fng_value: int = 50,
+    trend_4h: str = "SIDEWAYS",
+    macro_bias: str = "NEUTRAL",
 ) -> Dict[str, Any]:
     c = metrics["candle"]
     close = c["close"]
@@ -224,16 +244,28 @@ def generate_signal(
     sl_mult = pair_cfg["sl_atr_mult"]
     tp_mult = pair_cfg["tp_atr_mult"]
 
-    # Volatility sanity check: avoid dead flat candles where ATR < 0.12% of price
-    atr_pct = (atr / close) * 100.0 if close > 0 else 0.0
-    if atr_pct < 0.12:
+    # 0a. Block daily rollover stop-hunt window (06:00 - 07:30 WIB)
+    if _is_stophunt_window_wib(c["close_time"]):
         return {
             "signal": "WAIT",
             "entry_price": close,
             "tp_price": None,
             "sl_price": None,
-            "confidence": 20,
-            "reason": f"Volatilitas terlalu rendah (ATR {atr_pct:.2f}%), rawan habis di fee.",
+            "confidence": 10,
+            "reason": "v3.0 Filter: jam transisi daily candle (06:00–07:30 WIB) rawan stop-hunt/wick.",
+            "status": "SKIPPED",
+        }
+
+    # 0b. Volatility sanity check
+    atr_pct = (atr / close) * 100.0 if close > 0 else 0.0
+    if atr_pct < 0.15:
+        return {
+            "signal": "WAIT",
+            "entry_price": close,
+            "tp_price": None,
+            "sl_price": None,
+            "confidence": 15,
+            "reason": f"v3.0 Filter: volatilitas terlalu rendah (ATR {atr_pct:.2f}%), rawan habis di fee.",
             "status": "SKIPPED",
         }
 
@@ -242,89 +274,91 @@ def generate_signal(
     reasons_buy = []
     reasons_sell = []
 
-    # 1. Multi-timeframe alignment (1h trend)
+    # 1. Macro 4h trend alignment (heavyweight)
+    if trend_4h == "BULLISH":
+        buy_score += 25
+        reasons_buy.append("Tren 4h BULLISH (di atas EMA200)")
+    elif trend_4h == "BEARISH":
+        sell_score += 25
+        reasons_sell.append("Tren 4h BEARISH (di bawah EMA200)")
+
+    # 2. 1h trend alignment
     if trend_1h == "BULLISH":
-        buy_score += 30
+        buy_score += 20
         reasons_buy.append("Tren 1h BULLISH")
     elif trend_1h == "BEARISH":
-        sell_score += 30
+        sell_score += 20
         reasons_sell.append("Tren 1h BEARISH")
 
-    # 2. Local EMA structure
-    if ema9 > ema21 and close > ema21:
+    # 3. Pullback zone near EMA21 (stop chasing tops/bottoms!)
+    dist_ema21 = (close - ema21) / atr if atr > 0 else 0.0
+    in_buy_pullback = -0.5 <= dist_ema21 <= 1.0 and close > ema50
+    in_sell_pullback = -1.0 <= dist_ema21 <= 0.5 and close < ema50
+
+    if in_buy_pullback and ema9 >= ema21:
         buy_score += 20
-        reasons_buy.append("EMA9 > EMA21 & harga di atas EMA21")
-    elif ema9 < ema21 and close < ema21:
+        reasons_buy.append(f"Pullback sehat dekat EMA21 ({dist_ema21:+.2f} ATR)")
+    if in_sell_pullback and ema9 <= ema21:
         sell_score += 20
-        reasons_sell.append("EMA9 < EMA21 & harga di bawah EMA21")
+        reasons_sell.append(f"Pullback bearish dekat EMA21 ({dist_ema21:+.2f} ATR)")
 
-    # 3. RSI sweet spot (momentum without extreme exhaustion)
-    if 42 <= rsi <= 66:
-        buy_score += 20
-        reasons_buy.append(f"RSI sehat ({rsi:.1f})")
-    elif rsi < 32 and trend_1h != "BEARISH":
-        buy_score += 15
-        reasons_buy.append(f"RSI oversold ({rsi:.1f})")
+    # 4. Pullback RSI sweet spot (avoid overbought BUY >= 60 and oversold SELL <= 40)
+    if 38 <= rsi <= 58:
+        buy_score += 18
+        reasons_buy.append(f"RSI zona pullback ({rsi:.1f})")
+    if 42 <= rsi <= 62:
+        sell_score += 18
+        reasons_sell.append(f"RSI zona pullback bearish ({rsi:.1f})")
 
-    if 34 <= rsi <= 58:
-        sell_score += 20
-        reasons_sell.append(f"RSI bearish sehat ({rsi:.1f})")
-    elif rsi > 68 and trend_1h != "BULLISH":
-        sell_score += 15
-        reasons_sell.append(f"RSI overbought ({rsi:.1f})")
-
-    # 4. MACD momentum
+    # 5. MACD momentum + Volume confirmation
     if macd_hist > 0:
-        buy_score += 15
-        reasons_buy.append("MACD histogram positif")
+        buy_score += 10
+        reasons_buy.append("MACD positif")
     elif macd_hist < 0:
-        sell_score += 15
-        reasons_sell.append("MACD histogram negatif")
+        sell_score += 10
+        reasons_sell.append("MACD negatif")
 
-    # 5. Volume / Whale activity confirmation (MANDATORY for entry)
-    if vol_ratio >= 2.2:
-        if c["close"] > c["open"]:
-            buy_score += 22
-            reasons_buy.append(f"Lonjakan volume whale beli ({vol_ratio:.2f}x)")
-        elif c["close"] < c["open"]:
-            sell_score += 22
-            reasons_sell.append(f"Lonjakan volume whale jual ({vol_ratio:.2f}x)")
-    elif vol_ratio >= 1.15:
+    if vol_ratio >= 1.15:
         if c["close"] > c["open"]:
             buy_score += 15
-            reasons_buy.append(f"Volume beli kuat ({vol_ratio:.2f}x rata-rata)")
+            reasons_buy.append(f"Volume konfirmasi beli ({vol_ratio:.2f}x)")
         elif c["close"] < c["open"]:
             sell_score += 15
-            reasons_sell.append(f"Volume jual kuat ({vol_ratio:.2f}x rata-rata)")
+            reasons_sell.append(f"Volume konfirmasi jual ({vol_ratio:.2f}x)")
 
     # 6. News & Smart Money Sentiment Modifier
     news_score = int((coin_intel or {}).get("score", 0))
     if news_score >= 15:
-        buy_score += 8
-        reasons_buy.append(f"Sentimen berita & smart-money positif ({news_score:+d})")
+        buy_score += 7
+        reasons_buy.append(f"Berita/Smart-Money positif ({news_score:+d})")
     elif news_score <= -15:
-        sell_score += 8
-        reasons_sell.append(f"Sentimen berita negatif/FUD ({news_score:+d})")
+        sell_score += 7
+        reasons_sell.append(f"Berita negatif/FUD ({news_score:+d})")
 
-    # Anti-chase filter: avoid entering when price is already overextended > 1.5x ATR from EMA21
-    dist_from_ema21 = (close - ema21) / atr if atr > 0 else 0.0
-    overextended_buy = dist_from_ema21 > 1.5
-    overextended_sell = dist_from_ema21 < -1.5
+    # Hard Macro & Pullback Gates (v3.0)
+    buy_allowed = (
+        trend_4h != "BEARISH"
+        and trend_1h != "BEARISH"
+        and not (timeframe == "15m" and macro_bias == "BEARISH")
+        and in_buy_pullback
+        and (38 <= rsi <= 58)
+        and vol_ratio >= 1.15
+        and c["close"] > c["open"]
+    )
+    sell_allowed = (
+        trend_4h != "BULLISH"
+        and trend_1h != "BULLISH"
+        and not (timeframe == "15m" and macro_bias == "BULLISH")
+        and in_sell_pullback
+        and (42 <= rsi <= 62)
+        and vol_ratio >= 1.15
+        and c["close"] < c["open"]
+    )
 
-    # Stricter thresholds: base 80, +5 extra caution against panic (Extreme Fear) or euphoria (Extreme Greed)
-    buy_threshold = 85 if fng_value <= 20 else 80
-    sell_threshold = 85 if fng_value >= 80 else 80
+    buy_threshold = 82 if fng_value <= 20 else 78
+    sell_threshold = 82 if fng_value >= 80 else 78
 
-    # Mandatory volume & directional candle confirmation to eliminate VOLUME_LEMAH losses
-    vol_ok_buy = vol_ratio >= 1.15 and c["close"] > c["open"] and not overextended_buy
-    vol_ok_sell = vol_ratio >= 1.15 and c["close"] < c["open"] and not overextended_sell
-
-    if (
-        vol_ok_buy
-        and buy_score >= buy_threshold
-        and buy_score > sell_score + 20
-        and not (timeframe == "15m" and trend_1h == "BEARISH")
-    ):
+    if buy_allowed and buy_score >= buy_threshold and buy_score > sell_score + 20:
         sl = close - atr * sl_mult
         tp = close + atr * tp_mult
         return {
@@ -337,12 +371,7 @@ def generate_signal(
             "status": "OPEN",
         }
 
-    if (
-        vol_ok_sell
-        and sell_score >= sell_threshold
-        and sell_score > buy_score + 20
-        and not (timeframe == "15m" and trend_1h == "BULLISH")
-    ):
+    if sell_allowed and sell_score >= sell_threshold and sell_score > buy_score + 20:
         sl = close + atr * sl_mult
         tp = close - atr * tp_mult
         return {
@@ -355,19 +384,13 @@ def generate_signal(
             "status": "OPEN",
         }
 
-    block_note = ""
-    if vol_ratio < 1.15:
-        block_note = f", volume lemah ({vol_ratio:.2f}x < 1.15x)"
-    elif overextended_buy or overextended_sell:
-        block_note = f", harga sudah terlalu jauh dari EMA21 ({dist_from_ema21:+.2f} ATR)"
-
     return {
         "signal": "WAIT",
         "entry_price": close,
         "tp_price": None,
         "sl_price": None,
         "confidence": max(buy_score, sell_score),
-        "reason": f"Filter ketat v2.1: belum layak entry (tren 1h={trend_1h}, {timeframe}={tf_trend}, RSI={rsi:.1f}, news={news_score:+d}, F&G={fng_value}, skor BUY={buy_score}/{buy_threshold} SELL={sell_score}/{sell_threshold}{block_note}).",
+        "reason": f"v3.0 Filter: belum masuk zona pullback/tren (4h={trend_4h}, 1h={trend_1h}, {timeframe}={tf_trend}, RSI={rsi:.1f}, distEMA21={dist_ema21:+.2f}ATR, vol={vol_ratio:.2f}x, macro={macro_bias}, BUY={buy_score}/{buy_threshold} SELL={sell_score}/{sell_threshold}).",
         "status": "SKIPPED",
     }
 
@@ -552,13 +575,14 @@ def get_or_refresh_intel(cfg: Dict[str, Any], max_age_minutes: int = 45) -> Dict
     return intel
 
 
-def scan_market(cfg: Dict[str, Any], catchup_15m: int = 4, catchup_1h: int = 2) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+def scan_market(cfg: Dict[str, Any], catchup_15m: int = 24, catchup_1h: int = 12) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     endpoints = cfg["binance_endpoints"]
     new_records = []
     ts_now = now_wib().isoformat(timespec="seconds")
 
     intel = get_or_refresh_intel(cfg)
     fng_val = int(intel.get("fear_greed", {}).get("value", 50))
+    macro_bias = str(intel.get("macro_bias", "NEUTRAL"))
     coin_sent_map = intel.get("coin_sentiment", {})
 
     for pair in cfg["pairs"]:
@@ -566,19 +590,25 @@ def scan_market(cfg: Dict[str, Any], catchup_15m: int = 4, catchup_1h: int = 2) 
         risk_tier = pair["risk_tier"]
         c_intel = coin_sent_map.get(symbol, {})
 
-        # Fetch enough history so catchup slices still have 60+ candles for EMA50/RSI/ATR
-        candles_1h = fetch_klines(symbol, "1h", endpoints, limit=130)
-        candles_15m = fetch_klines(symbol, "15m", endpoints, limit=130)
+        # Fetch 4h (for EMA200 macro filter), 1h, and 15m with enough history for deep catchup
+        candles_4h = fetch_klines(symbol, "4h", endpoints, limit=230)
+        candles_1h = fetch_klines(symbol, "1h", endpoints, limit=160)
+        candles_15m = fetch_klines(symbol, "15m", endpoints, limit=160)
 
-        # Helper: trend_1h at a given candle close_time (no look-ahead bias)
+        closed_4h = candles_4h[:-1] if len(candles_4h) > 2 else candles_4h
         closed_1h = candles_1h[:-1] if len(candles_1h) > 2 else candles_1h
         closed_15m = candles_15m[:-1] if len(candles_15m) > 2 else candles_15m
+
+        def trend_4h_at(close_time_ms: int) -> str:
+            sub = [c for c in closed_4h if c["close_time"] <= close_time_ms]
+            if len(sub) < 60:
+                sub = closed_4h
+            return analyze_candles(sub + [sub[-1]])["macro_trend"]
 
         def trend_1h_at(close_time_ms: int) -> str:
             sub = [c for c in closed_1h if c["close_time"] <= close_time_ms]
             if len(sub) < 55:
                 sub = closed_1h
-            # Pass a dummy trailing candle because analyze_candles drops the last item
             return analyze_candles(sub + [sub[-1]])["trend"]
 
         for tf, closed_all, n_back in [("15m", closed_15m, catchup_15m), ("1h", closed_1h, catchup_1h)]:
@@ -586,10 +616,10 @@ def scan_market(cfg: Dict[str, Any], catchup_15m: int = 4, catchup_1h: int = 2) 
             start_idx = max(55, total - n_back)
             for idx in range(start_idx, total):
                 slice_candles = closed_all[: idx + 1]
-                # analyze_candles excludes the last candle (assumes forming), so append dummy
                 metrics = analyze_candles(slice_candles + [slice_candles[-1]])
                 c = metrics["candle"]
                 trend_1h = trend_1h_at(c["close_time"]) if tf == "15m" else metrics["trend"]
+                trend_4h = trend_4h_at(c["close_time"])
 
                 save_snapshot(
                     {
@@ -609,7 +639,16 @@ def scan_market(cfg: Dict[str, Any], catchup_15m: int = 4, catchup_1h: int = 2) 
                     }
                 )
 
-                sig = generate_signal(metrics, trend_1h, pair, tf, coin_intel=c_intel, fng_value=fng_val)
+                sig = generate_signal(
+                    metrics,
+                    trend_1h,
+                    pair,
+                    tf,
+                    coin_intel=c_intel,
+                    fng_value=fng_val,
+                    trend_4h=trend_4h,
+                    macro_bias=macro_bias,
+                )
 
                 # Anti-stacking lock: max 1 OPEN position per (symbol, timeframe)
                 if sig["signal"] in ("BUY", "SELL") and has_open_position(symbol, tf):

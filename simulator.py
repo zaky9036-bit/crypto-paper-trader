@@ -9,8 +9,8 @@ from db import get_latest_watchlist, init_db, query_predictions_since
 BASE_DIR = Path(__file__).resolve().parent
 WIB = timezone(timedelta(hours=7))
 
-# Clean v2.1 epoch so legacy v2.0 stacked trades don't pollute Rp 300,000 simulations
-SIM_START_ISO = "2026-12-07T21:30:00+07:00"
+# Clean v3.0 epoch (4h EMA200 + Pullback EMA21 + Stop-Hunt Filter + Pure TP/SL)
+SIM_START_ISO = "2026-12-08T21:55:00+07:00"
 CAPITAL_IDR = 300_000.0
 USD_IDR = 16_200.0
 

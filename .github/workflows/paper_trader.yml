@@ -2,8 +2,8 @@ name: Crypto Paper-Trader 24/7
 
 on:
   schedule:
-    # Runs every 15 minutes 24/7 (UTC)
-    - cron: "*/15 * * * *"
+    # Runs every hour 24/7 (much more reliable on GitHub Actions) + 6h deep 15m catchup inside engine.py
+    - cron: "0 * * * *"
   workflow_dispatch:
 
 permissions:

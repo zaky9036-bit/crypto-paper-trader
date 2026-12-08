@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<title>Crypto Paper-Trader Recap (daily)</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; background:#020617; color:#e2e8f0; margin:0; padding:24px; }
+  .wrap { max-width:920px; margin:0 auto; }
+  h1,h2 { margin:0 0 12px 0; }
+  .sub { color:#94a3b8; font-size:13px; margin-bottom:20px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:20px; }
+  .card { background:#0f172a; border:1px solid #1e293b; border-radius:10px; padding:14px; }
+  .card .k { font-size:12px; color:#94a3b8; }
+  .card .v { font-size:22px; font-weight:700; margin-top:4px; }
+  .box { background:#0f172a; border:1px solid #1e293b; border-radius:10px; padding:16px; margin-bottom:18px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th,td { padding:8px 10px; border-bottom:1px solid #1e293b; text-align:left; }
+  th { color:#94a3b8; font-weight:600; }
+  code { background:#1e293b; padding:2px 6px; border-radius:4px; font-size:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Rekap Paper Trading — DAILY</h1>
+  <div class="sub">Dibuat: 2026-12-08T07:18:38+07:00 | Periode sejak: 2026-12-08T00:00:00+07:00</div>
+
+  <div class="cards">
+    <div class="card"><div class="k">Total Scan</div><div class="v">60</div></div>
+    <div class="card"><div class="k">Total Entry</div><div class="v">3</div></div>
+    <div class="card"><div class="k">WIN / LOSS</div><div class="v"><span style="color:#22c55e">0</span> / <span style="color:#ef4444">2</span></div></div>
+    <div class="card"><div class="k">Winrate</div><div class="v">0.0%</div></div>
+    <div class="card"><div class="k">Net PnL (after fee)</div><div class="v" style="color:#ef4444">-2.17%</div></div>
+    <div class="card"><div class="k">Masih OPEN</div><div class="v">1</div></div>
+  </div>
+
+  <div class="box">
+    <h2>Grafik Cumulative Net PnL (%)</h2>
+    <svg viewBox="0 0 760 220" width="100%" height="220" xmlns="http://www.w3.org/2000/svg">
+  <rect width="760" height="220" rx="10" fill="#0f172a"/>
+  <line x1="55" y1="20.0" x2="740" y2="20.0" stroke="#475569" stroke-dasharray="4 4"/>
+  <text x="47" y="25" fill="#94a3b8" font-size="11" text-anchor="end">+0.00%</text>
+  <text x="47" y="24.0" fill="#cbd5e1" font-size="11" text-anchor="end">0.00%</text>
+  <text x="47" y="185" fill="#94a3b8" font-size="11" text-anchor="end">-2.17%</text>
+  <polyline fill="none" stroke="#ef4444" stroke-width="2.5" points="55.0,20.0 397.5,105.5 740.0,185.0"/>
+  <circle cx="397.5" cy="105.5" r="4" fill="#ef4444"><title>12-08T06:59 BTCUSDT 15m LOSS (-1.13%) | Cum: -1.13%</title></circle><circle cx="740.0" cy="185.0" r="4" fill="#ef4444"><title>12-08T06:59 XRPUSDT 15m LOSS (-1.05%) | Cum: -2.17%</title></circle>
+  <text x="55" y="210" fill="#94a3b8" font-size="11">Start</text>
+  <text x="740" y="210" fill="#94a3b8" font-size="11" text-anchor="end">Latest (-2.17%)</text>
+</svg>
+  </div>
+
+  <div class="box">
+    <h2>Performa per Koin (Low Risk vs High Risk)</h2>
+    <table>
+      <thead><tr><th>Pair</th><th>Scan</th><th>Entry</th><th>WIN</th><th>LOSS</th><th>EXP</th><th>OPEN</th><th>Winrate</th><th>Net PnL</th></tr></thead>
+      <tbody><tr><td><b>BTCUSDT</b></td><td>6</td><td>1</td><td style='color:#22c55e'>0</td><td style='color:#ef4444'>1</td><td>0</td><td>0</td><td>0.0%</td><td style='color:#ef4444'>-1.13%</td></tr><tr><td><b>SOLUSDT</b></td><td>6</td><td>0</td><td style='color:#22c55e'>0</td><td style='color:#ef4444'>0</td><td>0</td><td>0</td><td>0.0%</td><td style='color:#22c55e'>+0.00%</td></tr><tr><td><b>ETHUSDT</b></td><td>6</td><td>0</td><td style='color:#22c55e'>0</td><td style='color:#ef4444'>0</td><td>0</td><td>0</td><td>0.0%</td><td style='color:#22c55e'>+0.00%</td></tr><tr><td><b>XRPUSDT</b></td><td>6</td><td>1</td><td style='color:#22c55e'>0</td><td style='color:#ef4444'>1</td><td>0</td><td>0</td><td>0.0%</td><td style='color:#ef4444'>-1.05%</td></tr><tr><td><b>NEARUSDT</b></td><td>6</td><td>0</td><td style='color:#22c55e'>0</td><td style='color:#ef4444'>0</td><td>0</td><td>0</td><td>0.0%</td><td style='color:#22c55e'>+0.00%</td></tr><tr><td><b>FFUSDT</b></td><td>6</td><td>0</td><td style='color:#22c55e'>0</td><td style='color:#ef4444'>0</td><td>0</td><td>0</td><td>0.0%</td><td style='color:#22c55e'>+0.00%</td></tr><tr><td><b>CKBUSDT</b></td><td>6</td><td>0</td><td style='color:#22c55e'>0</td><td style='color:#ef4444'>0</td><td>0</td><td>0</td><td>0.0%</td><td style='color:#22c55e'>+0.00%</td></tr><tr><td><b>SOXLBUSDT</b></td><td>6</td><td>1</td><td style='color:#22c55e'>0</td><td style='color:#ef4444'>0</td><td>0</td><td>1</td><td>0.0%</td><td style='color:#22c55e'>+0.00%</td></tr><tr><td><b>STRKUSDT</b></td><td>6</td><td>0</td><td style='color:#22c55e'>0</td><td style='color:#ef4444'>0</td><td>0</td><td>0</td><td>0.0%</td><td style='color:#22c55e'>+0.00%</td></tr><tr><td><b>ESPUSDT</b></td><td>6</td><td>0</td><td style='color:#22c55e'>0</td><td style='color:#ef4444'>0</td><td>0</td><td>0</td><td>0.0%</td><td style='color:#22c55e'>+0.00%</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="box">
+    <h2>Performa per Timeframe (15m vs 1h)</h2>
+    <table>
+      <thead><tr><th>TF</th><th>Scan</th><th>Entry</th><th>WIN</th><th>LOSS</th><th>EXP</th><th>OPEN</th><th>Winrate</th><th>Net PnL</th></tr></thead>
+      <tbody><tr><td><b>1h</b></td><td>20</td><td>0</td><td style='color:#22c55e'>0</td><td style='color:#ef4444'>0</td><td>0</td><td>0</td><td>0.0%</td><td style='color:#22c55e'>+0.00%</td></tr><tr><td><b>15m</b></td><td>40</td><td>3</td><td style='color:#22c55e'>0</td><td style='color:#ef4444'>2</td><td>0</td><td>1</td><td>0.0%</td><td style='color:#ef4444'>-2.17%</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="box">
+    <h2>Simulasi Modal Rp 300.000 (Era Bersih v2.1 · Sejak 2026-12-07T21:30:00+07:00)</h2>
+    <div style="font-size:12px;color:#94a3b8;margin-bottom:10px">Trade v2.1 tertutup: <b>3</b> · Perbandingan Split 150k/150k vs All-In 300k vs Target &amp; Leverage</div>
+    <h3 style="margin:10px 0 6px;font-size:14px;color:#38bdf8">Grup C — Perbandingan Target (0.5–1.5%/hari vs $3–$5/hari) &amp; Leverage (1x vs 5x vs 15x)</h3>
+    <table>
+      <thead><tr><th>Profil Simulasi</th><th>Saldo Akhir</th><th>Net PnL</th><th>W/L</th><th>Max DD</th><th>Hit Target</th></tr></thead>
+      <tbody><tr><td><b>C1_REALISTIS_SPOT</b><div style='font-size:11px;color:#94a3b8'>Spot 1x · Target 0.5–1.5%/hari (Split 150k/150k, Stop Rugi -2%/hari)</div></td><td><b>Rp 290.048</b></td><td style='color:#ef4444'>-Rp 9.952 (-3.32%)</td><td>0W/3L (0%)</td><td>3.3%</td><td>0x</td></tr><tr><td><b>C2_KEJAR_4USD_SPOT</b><div style='font-size:11px;color:#94a3b8'>Spot 1x · Kejar $3–$5/hari (+21.6%/hari, All-In 300k tanpa leverage)</div></td><td><b>Rp 280.259</b></td><td style='color:#ef4444'>-Rp 19.741 (-6.58%)</td><td>0W/3L (0%)</td><td>6.6%</td><td>0x</td></tr><tr><td><b>C3_MODERAT_LEV5X</b><div style='font-size:11px;color:#94a3b8'>Leverage 5x · Target 3%/hari (Split 150k/150k, Stop Rugi -5%/hari)</div></td><td><b>Rp 251.263</b></td><td style='color:#ef4444'>-Rp 48.737 (-16.25%)</td><td>0W/3L (0%)</td><td>16.2%</td><td>0x</td></tr><tr><td><b>C4_KEJAR_4USD_LEV15X</b><div style='font-size:11px;color:#94a3b8'>Leverage 15x · Kejar $3–$5/hari (+21.6%/hari, All-In 300k, Rawan Likuidasi)</div></td><td><b>Rp 66.702</b></td><td style='color:#ef4444'>-Rp 233.298 (-77.77%)</td><td>0W/3L (0%)</td><td>77.8%</td><td>0x</td></tr></tbody>
+    </table>
+    <h3 style="margin:14px 0 6px;font-size:14px;color:#a78bfa">Grup A — Split 50/50 (Rp 150.000 Low Risk + Rp 150.000 High Risk)</h3>
+    <table>
+      <thead><tr><th>Pasangan Koin</th><th>Saldo Akhir</th><th>Net PnL</th><th>W/L</th><th>Max DD</th></tr></thead>
+      <tbody><tr><td><b>Pair 1: BTC + FF</b></td><td>Rp 298.310</td><td style='color:#ef4444'>-Rp 1.690 (-0.56%)</td><td>0W/1L</td><td>0.6%</td></tr><tr><td><b>Pair 2: SOL + CKB</b></td><td>Rp 300.000</td><td style='color:#22c55e'>Rp 0 (+0.00%)</td><td>0W/0L</td><td>0.0%</td></tr><tr><td><b>Pair 3: ETH + SOXLB</b></td><td>Rp 300.000</td><td style='color:#22c55e'>Rp 0 (+0.00%)</td><td>0W/0L</td><td>0.0%</td></tr><tr><td><b>Pair 4: XRP + STRK</b></td><td>Rp 298.428</td><td style='color:#ef4444'>-Rp 1.572 (-0.52%)</td><td>0W/1L</td><td>0.5%</td></tr><tr><td><b>Pair 5: NEAR + ESP</b></td><td>Rp 293.228</td><td style='color:#ef4444'>-Rp 6.772 (-2.26%)</td><td>0W/1L</td><td>2.3%</td></tr></tbody>
+    </table>
+    <h3 style="margin:14px 0 6px;font-size:14px;color:#f472b6">Grup B — All-In 1 Koin (Rp 300.000 per Koin)</h3>
+    <table>
+      <thead><tr><th>Koin</th><th>Saldo Akhir</th><th>Net PnL</th><th>W/L</th><th>Max DD</th></tr></thead>
+      <tbody><tr><td><b>BTCUSDT</b> <span style='font-size:11px;color:#94a3b8'>(LOW_RISK)</span></td><td>Rp 296.620</td><td style='color:#ef4444'>-Rp 3.380 (-1.13%)</td><td>0W/1L</td><td>1.1%</td></tr><tr><td><b>SOLUSDT</b> <span style='font-size:11px;color:#94a3b8'>(LOW_RISK)</span></td><td>Rp 300.000</td><td style='color:#22c55e'>Rp 0 (+0.00%)</td><td>0W/0L</td><td>0.0%</td></tr><tr><td><b>ETHUSDT</b> <span style='font-size:11px;color:#94a3b8'>(LOW_RISK)</span></td><td>Rp 300.000</td><td style='color:#22c55e'>Rp 0 (+0.00%)</td><td>0W/0L</td><td>0.0%</td></tr><tr><td><b>XRPUSDT</b> <span style='font-size:11px;color:#94a3b8'>(LOW_RISK)</span></td><td>Rp 296.855</td><td style='color:#ef4444'>-Rp 3.145 (-1.05%)</td><td>0W/1L</td><td>1.1%</td></tr><tr><td><b>NEARUSDT</b> <span style='font-size:11px;color:#94a3b8'>(LOW_RISK)</span></td><td>Rp 300.000</td><td style='color:#22c55e'>Rp 0 (+0.00%)</td><td>0W/0L</td><td>0.0%</td></tr><tr><td><b>FFUSDT</b> <span style='font-size:11px;color:#94a3b8'>(HIGH_RISK)</span></td><td>Rp 300.000</td><td style='color:#22c55e'>Rp 0 (+0.00%)</td><td>0W/0L</td><td>0.0%</td></tr><tr><td><b>CKBUSDT</b> <span style='font-size:11px;color:#94a3b8'>(HIGH_RISK)</span></td><td>Rp 300.000</td><td style='color:#22c55e'>Rp 0 (+0.00%)</td><td>0W/0L</td><td>0.0%</td></tr><tr><td><b>SOXLBUSDT</b> <span style='font-size:11px;color:#94a3b8'>(HIGH_RISK)</span></td><td>Rp 300.000</td><td style='color:#22c55e'>Rp 0 (+0.00%)</td><td>0W/0L</td><td>0.0%</td></tr><tr><td><b>STRKUSDT</b> <span style='font-size:11px;color:#94a3b8'>(HIGH_RISK)</span></td><td>Rp 300.000</td><td style='color:#22c55e'>Rp 0 (+0.00%)</td><td>0W/0L</td><td>0.0%</td></tr><tr><td><b>ESPUSDT</b> <span style='font-size:11px;color:#94a3b8'>(HIGH_RISK)</span></td><td>Rp 286.455</td><td style='color:#ef4444'>-Rp 13.545 (-4.51%)</td><td>0W/1L</td><td>4.5%</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="box">
+    <h2>Market Sentiment, Smart Money &amp; Radar IPO</h2>
+    <div style="margin-bottom:12px;font-size:13px;color:#cbd5e1">
+      Fear &amp; Greed: <b>7 (Extreme Fear)</b> |
+      Macro News Score: <b>-6</b> |
+      Bias: <b>NEUTRAL</b>
+    </div>
+    <h3 style="margin:10px 0 6px;font-size:14px;color:#93c5fd">Top Wealth / Smart Money &amp; Arus Institusi</h3>
+    <ul style="margin:0 0 12px 18px;padding:0;line-height:1.6;font-size:13px"><li><a href='https://news.google.com/rss/articles/CBMirgFBVV95cUxQMVhoeHpEeDVfY0ZYMmN2YWlyMXBKbVFFUGljZ3hnQXBfLXhvUnYtUC1iUlNjLVg4Q0ZnYjJObUJjSEE2Y3lFWVh3aUtudUpBQkJJbGtFaWtJeURPbkJjcEphdExweDZEWG9BNEVjcFNxYWFOVVhCQWJHTmFwNDVSemJuSTIwbDNjenlSeFlsTDBxazZNMXJvYUlERzl4b1FnTEdGeUZhTk13WDN3akE?oc=5' target='_blank' style='color:#93c5fd;text-decoration:none'>Michael Saylor’s $24 Billion Crypto Hangover Fuels Backlash - Bloomberg.com</a> <span style='color:#22c55e;font-size:12px'>[SmartMoney-Billionaires +1]</span></li><li><a href='https://news.google.com/rss/articles/CBMihwFBVV95cUxQTng4cDNZZHpPeWZXdDBhU0J4aHMwYTA0dWlxTEFlNy10T3hTREZ6R0dHZjRZNmJtVllOM3R4amdvc2JPRkxPTy1kX2JQT2VtQWkxS3NOTnMyTFpoMXpna01lbVpDYnZiVDBFVHd1N2hnVzBsRUhUODI1MS05U0ZsS05KVXBJTHM?oc=5' target='_blank' style='color:#93c5fd;text-decoration:none'>BlackRock, Coinbase and Galaxy Throw Weight Behind Bitcoin Quantum Defense Plan - Decrypt</a> <span style='color:#94a3b8;font-size:12px'>[SmartMoney-Billionaires +0]</span></li><li><a href='https://news.google.com/rss/articles/CBMimgFBVV95cUxQWGJLbUR4M0lDekVGem9XY0FOcUk4elI3aHN0Q045XzVQUzFUQVJ4NnNDU3J5UkFldDZDTmx3ZXptcnJVM1NNMHVKSFJLTkxIeERocDQxSzRLaFk1RURaRV85YklOVUxOWHA5Ql9UTDFLbmoxSnl0V05ydWZpd2dWMXl6dVZTNFFyd0NQaUNLSUdpWFJEX2kyamxB?oc=5' target='_blank' style='color:#93c5fd;text-decoration:none'>Cathie Wood Bought $35 Million of Crypto Stocks the Day Before Bitcoin Crashed - Yahoo Finance</a> <span style='color:#94a3b8;font-size:12px'>[SmartMoney-Billionaires +0]</span></li><li><a href='https://news.google.com/rss/articles/CBMiwgFBVV95cUxPZjk0dV9PZkdJLUx5aUkzRUlIQzg1Qzg2U0plUjJHMWNqTWVaUHNHWGpKdjh0NGI4bXNQUmgtTjhpYW1YS3dKWTR4dFREQ2JYcHlrWXBEX05rME11Q1NEc2ZJOFhLZ2VaX2tmRnRPNkdEaUlDRDZQMUVadFQtNkFybW9RWWI5VXJpLUVIenpoT25KbHZkdVVXYm9tejFfMk8waHZrQ29MS1RqMVpJQktiaVFjZld1NEhLSkxUY0lUT1d0QQ?oc=5' target='_blank' style='color:#93c5fd;text-decoration:none'>Can Michael Saylor&#x27;s Strategy Survive an Extended Bitcoin Crash? - Benzinga</a> <span style='color:#ef4444;font-size:12px'>[SmartMoney-Billionaires -1]</span></li><li><a href='https://news.google.com/rss/articles/CBMi0wFBVV95cUxQMlhOUWRka1RJN2s0YXpGVklVNXN2VWI3eGpGLTg0MHRhVVVxbzNPLXduU1RyQmJQaEFqUThmcHU0Uko4Mm9VX0xNUTZtX2JXWDdmR1BGRUZKVDM4c052MUd3R293Z01VaUgwaURzMV94M3hRRzB3QldDaTRMMElxUEYzYzVSVFhVekRjT2NkcVpaVm4wNWVrMWJJYUtDdFVJY0c0MmJveU9yTFhvR3FZbG1RQlotNnIxWHZxZk9vSktVNTRJUTFYNDlhdUEzMFpkS2E0?oc=5' target='_blank' style='color:#93c5fd;text-decoration:none'>BlackRock, Coinbase and Strategy back Bitcoin developers&#x27; quantum security push - The Block</a> <span style='color:#94a3b8;font-size:12px'>[SmartMoney-Billionaires +0]</span></li><li><a href='https://news.google.com/rss/articles/CBMikAFBVV95cUxONENVRHNMeHBsNUJVNnhXSG05MEItdTJPMVZ3ekcxTW4tOE1SVEhuRXBqVDBfN1gxa00xZmdiYmFLLVotSjZoUW42ZnhSTmlzV1lRS2F1TGduejg3OVI2WXdWUWdoWGh2STF1YnUweV9lTGV1RWo4NXp2bDlqdkk3NnhhaWRIUEhRZTltdUlQTVc?oc=5' target='_blank' style='color:#93c5fd;text-decoration:none'>Bitcoin rises on report of push to address quantum concerns backed by BlackRock and Fidelity - Fortune</a> <span style='color:#94a3b8;font-size:12px'>[SmartMoney-Billionaires +0]</span></li></ul>
+    <h3 style="margin:10px 0 6px;font-size:14px;color:#fbbf24">Radar Perusahaan IPO &amp; Potensial IPO</h3>
+    <ul style="margin:0 0 12px 18px;padding:0;line-height:1.6;font-size:13px"><li><a href='https://news.google.com/rss/articles/CBMipgFBVV95cUxOWG1Xem9hT2hBUGM4cHJHUEo3SjZfTlNHSkR0NG9XYU9HcU1odXVSR29oWnI0bnhPcEVtWmx1bWlmYUdqV2c0ZTVYa3NnNGtlUF85ekEwRGotSHdkUXlZOUY3V0otaFVnc19INlVOV0ZNYXZFbXhaOWZ4TjFJVWNLczB5aDhrdGZ6OHI0bk1oYzVsRklmV2V1a3ZXQ2tkNTFRMV85TGZR?oc=5' target='_blank' style='color:#93c5fd;text-decoration:none'>Blackstone plans IPO of U.S. benefits manager Alight: Reuters - PEI Private Equity</a> <span style='color:#22c55e;font-size:12px'>[Upcoming-IPOs +1]</span></li><li><a href='https://news.google.com/rss/articles/CBMigAFBVV95cUxOdFNuc280cEhNSktfX081LWFPNlE3RXNrTEJwc0tZbTA3MXhKdVB0MjdvQmx4RlIyaVZlZzFlTlA0Unl2VWpUMUNsNDB2TmFlS29FcW96LWxpU0J3Y0F4c05iYWZ0NGVNT2JNQXlmT3Y1QWtpUUtTUmVBVDY4WHFkMQ?oc=5' target='_blank' style='color:#93c5fd;text-decoration:none'>Oyo parent Prism sets price band for upcoming IPO - Hotel Management Network</a> <span style='color:#22c55e;font-size:12px'>[Upcoming-IPOs +1]</span></li><li><a href='https://news.google.com/rss/articles/CBMiwgFBVV95cUxQUkFBS3pJNkpjY3ZvNnR1eE4wbncyOFp0cV85bnVhdWdaNlJkclMtUzJMSkstdjZkOXM3cFcwQURsMjFLUUhzdDVoWUpOVEZzR3FIVUx2U1NNTVl0WG9VVV9VQnRMVGZuMkl6Z1h6cVdLWFJ5bjUyUFd5NURSWkRnRElOWE1qOUpQVkRQdm9PcFJjeW4xWjc3NE1qSnYwV2VlQ2ZZRlNQRE9iWk5HaUJVR3JTV29XQzN0QXg2WUJjVWVqZw?oc=5' target='_blank' style='color:#93c5fd;text-decoration:none'>Nigeria&#x27;s Dangote refinery shares jump 30% in record Africa IPO debut - Reuters</a> <span style='color:#22c55e;font-size:12px'>[Upcoming-IPOs +2]</span></li><li><a href='https://news.google.com/rss/articles/CBMimwFBVV95cUxOT1N5TEkzUHJoUmJZZVVxRUZ1LUt1bHkwaVFWdDhnNDV3MFU4RVhQLVdMNTYybWt4NW1WQkNGU3JzRG9MV3daOHd0NU5JaEhSU0xjYVVhZTNvU3JwRWxEVFVqeTBhR2kzRmlnZ2QxUXQyT2l2T0pDRWNYVm1pUWxvNWlIVmhOWVBWdVFKS2RlVk8tMmNOdDNyXzFwNA?oc=5' target='_blank' style='color:#93c5fd;text-decoration:none'>Anthropic leads enterprise AI with $125 price target after IPO debut - Crypto Briefing</a> <span style='color:#22c55e;font-size:12px'>[Upcoming-IPOs +1]</span></li><li><a href='https://news.google.com/rss/articles/CBMiigFBVV95cUxNTU16NUt0eDcxbTJlUi1iTE45UE1SZEZOVThCQ2h5Q3kxTkZJRlctUmI4ZDYyckd6YjhJZFZwdmdCeDZ5WjBsODU5TWNNSHRKdElTX0hwd1N5a2tfeWdEa0hUOVo3TEg1dzlSNEVhNUtIOFFHQzdFZ3BaN0ZtMks4N0pBT1dRbGtFR0E?oc=5' target='_blank' style='color:#93c5fd;text-decoration:none'>The Key Numbers I’m Watching As Anthropic Makes Its IPO Debut - Crunchbase News</a> <span style='color:#22c55e;font-size:12px'>[Upcoming-IPOs +1]</span></li><li><a href='https://news.google.com/rss/articles/CBMia0FVX3lxTFBZSlY5T3JkOG5YNHVNTDNhWGV2Q3dnVjdLX29OUWRGSllaT3p3NmFKUlFZdzM4NTJ3SzJKcWJMa1UxS1dHLXRrLVpGN1JhTXBfZ0xEdk5FODZQZzVpTWdBbHlubWlMX2dZQkM4?oc=5' target='_blank' style='color:#93c5fd;text-decoration:none'>Anthropic files for IPO, touting AI&#x27;s ability to &quot;improve how humans live&quot; - CBS News</a> <span style='color:#22c55e;font-size:12px'>[Upcoming-IPOs +1]</span></li></ul>
+    <h3 style="margin:10px 0 6px;font-size:14px;color:#cbd5e1">Berita Crypto Terbaru</h3>
+    <ul style="margin:0 0 6px 18px;padding:0;line-height:1.6;font-size:13px"><li><a href='https://cointelegraph.com/news/bitcoin-treasury-firms-split-strategy-market-downturn?utm_source=rss_feed&amp;utm_medium=rss&amp;utm_campaign=rss_partner_inbound' target='_blank' style='color:#93c5fd;text-decoration:none'>Bitcoin treasury firms split on strategy amid market downturn</a> <span style='color:#94a3b8;font-size:12px'>[CoinTelegraph +0]</span></li><li><a href='https://cointelegraph.com/news/bank-backs-maxine-waters-house-committee-chair?utm_source=rss_feed&amp;utm_medium=rss&amp;utm_campaign=rss_partner_inbound' target='_blank' style='color:#93c5fd;text-decoration:none'>Bank lobby backs Maxine Waters’ bid to reclaim House committee chair: Bloomberg</a> <span style='color:#94a3b8;font-size:12px'>[CoinTelegraph +0]</span></li><li><a href='https://cointelegraph.com/news/bitcoin-regains-ground-investors-weigh-quantum-risks-fed-decision?utm_source=rss_feed&amp;utm_medium=rss&amp;utm_campaign=rss_partner_inbound' target='_blank' style='color:#93c5fd;text-decoration:none'>Bitcoin regains ground as investors weigh quantum risks, Fed decision</a> <span style='color:#94a3b8;font-size:12px'>[CoinTelegraph +0]</span></li><li><a href='https://cointelegraph.com/news/kalshi-supreme-court-new-jersey-sports-betting-case?utm_source=rss_feed&amp;utm_medium=rss&amp;utm_campaign=rss_partner_inbound' target='_blank' style='color:#93c5fd;text-decoration:none'>Kalshi asks Supreme Court to hold off on sports betting case</a> <span style='color:#94a3b8;font-size:12px'>[CoinTelegraph +0]</span></li><li><a href='https://cointelegraph.com/news/blackrock-fidelity-back-plan-bitcoin-quantum-attack?utm_source=rss_feed&amp;utm_medium=rss&amp;utm_campaign=rss_partner_inbound' target='_blank' style='color:#93c5fd;text-decoration:none'>BlackRock, Fidelity back plan to shield Bitcoin from quantum attacks</a> <span style='color:#94a3b8;font-size:12px'>[CoinTelegraph +0]</span></li><li><a href='https://cointelegraph.com/news/cz-quantum-security-deadlines-warns-short-term-disruption?utm_source=rss_feed&amp;utm_medium=rss&amp;utm_campaign=rss_partner_inbound' target='_blank' style='color:#93c5fd;text-decoration:none'>CZ urges clear quantum security deadlines, warns of short-term disruption</a> <span style='color:#94a3b8;font-size:12px'>[CoinTelegraph +0]</span></li></ul>
+  </div>
+
+  <div class="box">
+    <h2>Analisa Penyebab Kekalahan (LOSS)</h2>
+    <table>
+      <thead><tr><th>Waktu</th><th>Pair</th><th>Signal</th><th>Net PnL</th><th>Kategori</th><th>Penyebab</th></tr></thead>
+      <tbody><tr><td>2026-12-08T06:29</td><td>BTCUSDT (15m)</td><td>BUY</td><td style='color:#ef4444'>-1.13%</td><td><code>TREND_BERUBAH</code></td><td>Struktur harga berubah melawan posisi BUY (entry 48050.46, SL 47605.18778766) sebelum sempat menyentuh TP.</td></tr><tr><td>2026-12-08T06:29</td><td>XRPUSDT (15m)</td><td>BUY</td><td style='color:#ef4444'>-1.05%</td><td><code>REVERSAL_MOMENTUM_KUAT</code></td><td>Terjadi candle pembalikan besar yang langsung menembus SL (kemungkinan news/lonjakan volatilitas mendadak).</td></tr></tbody>
+    </table>
+  </div>
+</div>
+</body>
+</html>

@@ -2,7 +2,6 @@ import json
 import math
 import urllib.request
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 WIB = timezone(timedelta(hours=7))
@@ -32,7 +31,7 @@ def fetch_24h_tickers() -> List[Dict[str, Any]]:
     for url in TICKER_ENDPOINTS:
         req = urllib.request.Request(
             url,
-            headers={"User-Agent": "crypto-paper-trader-screener/1.0"},
+            headers={"User-Agent": "crypto-paper-trader-screener/2.0"},
         )
         try:
             with urllib.request.urlopen(req, timeout=20) as resp:
@@ -43,7 +42,13 @@ def fetch_24h_tickers() -> List[Dict[str, Any]]:
     raise RuntimeError(f"Failed to fetch 24h tickers: {last_err}")
 
 
-def _make_pair_cfg(symbol: str, base: str, risk_tier: str, metrics: Dict[str, Any]) -> Dict[str, Any]:
+def _make_pair_cfg(
+    symbol: str,
+    base: str,
+    risk_tier: str,
+    metrics: Dict[str, Any],
+    sub_strategy: str = "",
+) -> Dict[str, Any]:
     is_low = risk_tier == "LOW_RISK"
     kw_extra = []
     if base == "BTC":
@@ -64,6 +69,7 @@ def _make_pair_cfg(symbol: str, base: str, risk_tier: str, metrics: Dict[str, An
         "label": f"{base}/USDT",
         "keywords": list(dict.fromkeys([base.lower()] + kw_extra)),
         "risk_tier": risk_tier,
+        "sub_strategy": sub_strategy,
         "sl_atr_mult": 1.4 if is_low else 1.7,
         "tp_atr_mult": 2.1 if is_low else 2.7,
         "max_candles_15m": 16,
@@ -78,17 +84,26 @@ def _make_pair_cfg(symbol: str, base: str, risk_tier: str, metrics: Dict[str, An
 def select_daily_pairs(
     n_low: int = 5,
     n_high: int = 5,
+    n_high_prebreakout: int = 3,
+    n_high_momentum: int = 2,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     tickers = fetch_24h_tickers()
     low_candidates = []
-    high_candidates = []
+    prebreakout_candidates = []
+    momentum_candidates = []
 
     for t in tickers:
         sym = t.get("symbol", "")
         if not sym.endswith("USDT"):
             continue
         base = sym[:-4]
-        if base in EXCLUDED_BASES or base.endswith("UP") or base.endswith("DOWN") or base.endswith("BULL") or base.endswith("BEAR"):
+        if (
+            base in EXCLUDED_BASES
+            or base.endswith("UP")
+            or base.endswith("DOWN")
+            or base.endswith("BULL")
+            or base.endswith("BEAR")
+        ):
             continue
 
         try:
@@ -101,14 +116,14 @@ def select_daily_pairs(
         except Exception:
             continue
 
-        if last_p <= 0 or low_p <= 0 or quote_vol < 8_000_000 or trades_cnt < 5_000:
+        if last_p <= 0 or low_p <= 0 or high_p <= low_p or quote_vol < 8_000_000 or trades_cnt < 5_000:
             continue
 
         range_pct = ((high_p - low_p) / low_p) * 100.0
+        pos_in_range = (last_p - low_p) / (high_p - low_p)
         abs_chg = abs(change_pct)
 
         if base in LOW_RISK_UNIVERSE and quote_vol >= 25_000_000:
-            # Prefer high liquidity + clean healthy movement (not dead, not extreme parabolic blow-off)
             vol_score = math.log10(max(quote_vol, 1.0)) * 10.0
             mom_score = min(abs_chg, 12.0) * 3.0 + min(range_pct, 12.0) * 1.5
             anchor_bonus = 1000.0 if base == "BTC" else 0.0
@@ -121,47 +136,112 @@ def select_daily_pairs(
                     "quote_vol": quote_vol,
                     "change_pct": change_pct,
                     "range_pct": range_pct,
+                    "sub": "LOW_RISK",
                     "note": f"Vol 24h ${quote_vol/1e6:.1f}M | Chg {change_pct:+.2f}% | Range {range_pct:.1f}%",
                 }
             )
-        elif base not in LOW_RISK_UNIVERSE and quote_vol >= 10_000_000:
-            # High-risk breakout/memecoin/momentum candidates: reward volatility + strong volume
-            if range_pct < 3.5 and abs_chg < 2.0:
-                continue
-            vol_score = math.log10(max(quote_vol, 1.0)) * 8.0
-            volatility_score = min(abs_chg, 35.0) * 2.2 + min(range_pct, 35.0) * 1.8
-            total_score = vol_score + volatility_score
-            high_candidates.append(
-                {
-                    "symbol": sym,
-                    "base": base,
-                    "score": total_score,
-                    "quote_vol": quote_vol,
-                    "change_pct": change_pct,
-                    "range_pct": range_pct,
-                    "note": f"Vol 24h ${quote_vol/1e6:.1f}M | Chg {change_pct:+.2f}% | Range {range_pct:.1f}%",
-                }
-            )
+        elif base not in LOW_RISK_UNIVERSE and quote_vol >= 8_000_000:
+            # Bucket 2A: Pre-Breakout Hunter (early accumulation: +1.5% to +20%, pressing near 24h high >= 70%)
+            if 1.5 <= change_pct <= 20.0 and pos_in_range >= 0.70:
+                pb_score = (
+                    math.log10(max(quote_vol, 1.0)) * 10.0
+                    + pos_in_range * 40.0
+                    + min(change_pct, 18.0) * 2.0
+                )
+                prebreakout_candidates.append(
+                    {
+                        "symbol": sym,
+                        "base": base,
+                        "score": pb_score,
+                        "quote_vol": quote_vol,
+                        "change_pct": change_pct,
+                        "range_pct": range_pct,
+                        "sub": "PRE_BREAKOUT",
+                        "note": f"[PRE-BREAKOUT] PosHigh {pos_in_range*100:.0f}% | Vol ${quote_vol/1e6:.1f}M | Chg {change_pct:+.2f}%",
+                    }
+                )
+
+            # Bucket 2B: Top 24h Gainers / Momentum Movers (existing rule)
+            if change_pct >= 5.0 or (range_pct >= 12.0 and quote_vol >= 10_000_000):
+                mom_score = (
+                    math.log10(max(quote_vol, 1.0)) * 8.0
+                    + max(change_pct, 0.0) * 2.5
+                    + min(range_pct, 45.0) * 1.2
+                )
+                momentum_candidates.append(
+                    {
+                        "symbol": sym,
+                        "base": base,
+                        "score": mom_score,
+                        "quote_vol": quote_vol,
+                        "change_pct": change_pct,
+                        "range_pct": range_pct,
+                        "sub": "TOP_24H_MOVER",
+                        "note": f"[TOP 24H] Vol ${quote_vol/1e6:.1f}M | Chg {change_pct:+.2f}% | Range {range_pct:.1f}%",
+                    }
+                )
 
     low_candidates.sort(key=lambda x: x["score"], reverse=True)
-    high_candidates.sort(key=lambda x: x["score"], reverse=True)
+    prebreakout_candidates.sort(key=lambda x: x["score"], reverse=True)
+    momentum_candidates.sort(key=lambda x: x["score"], reverse=True)
 
     picked_low = low_candidates[:n_low]
-    picked_high = high_candidates[:n_high]
+    picked_high: List[Dict[str, Any]] = []
+    seen_high = set()
 
-    pairs = [_make_pair_cfg(c["symbol"], c["base"], "LOW_RISK", c) for c in picked_low] + [
-        _make_pair_cfg(c["symbol"], c["base"], "HIGH_RISK", c) for c in picked_high
+    # Pick 3 Pre-Breakout Hunter coins first
+    for c in prebreakout_candidates:
+        if len(picked_high) >= n_high_prebreakout:
+            break
+        if c["symbol"] not in seen_high:
+            picked_high.append(c)
+            seen_high.add(c["symbol"])
+
+    # Pick 2 Top 24h Movers (deduplicated)
+    for c in momentum_candidates:
+        if len(picked_high) >= n_high_prebreakout + n_high_momentum:
+            break
+        if c["symbol"] not in seen_high:
+            picked_high.append(c)
+            seen_high.add(c["symbol"])
+
+    # Fill any remaining high-risk slots if prebreakout pool was small
+    for c in momentum_candidates + prebreakout_candidates:
+        if len(picked_high) >= n_high:
+            break
+        if c["symbol"] not in seen_high:
+            picked_high.append(c)
+            seen_high.add(c["symbol"])
+
+    pairs = [
+        _make_pair_cfg(c["symbol"], c["base"], "LOW_RISK", c, sub_strategy="LOW_RISK")
+        for c in picked_low
+    ] + [
+        _make_pair_cfg(c["symbol"], c["base"], "HIGH_RISK", c, sub_strategy=c["sub"])
+        for c in picked_high
     ]
 
     meta = {
         "date_wib": datetime.now(WIB).strftime("%Y-%m-%d"),
         "selected_at_wib": datetime.now(WIB).isoformat(timespec="seconds"),
         "low_risk": [
-            {"symbol": c["symbol"], "change_24h_pct": round(c["change_pct"], 2), "range_24h_pct": round(c["range_pct"], 2), "vol_m": round(c["quote_vol"] / 1e6, 1)}
+            {
+                "symbol": c["symbol"],
+                "sub": c["sub"],
+                "change_24h_pct": round(c["change_pct"], 2),
+                "range_24h_pct": round(c["range_pct"], 2),
+                "vol_m": round(c["quote_vol"] / 1e6, 1),
+            }
             for c in picked_low
         ],
         "high_risk": [
-            {"symbol": c["symbol"], "change_24h_pct": round(c["change_pct"], 2), "range_24h_pct": round(c["range_pct"], 2), "vol_m": round(c["quote_vol"] / 1e6, 1)}
+            {
+                "symbol": c["symbol"],
+                "sub": c["sub"],
+                "change_24h_pct": round(c["change_pct"], 2),
+                "range_24h_pct": round(c["range_pct"], 2),
+                "vol_m": round(c["quote_vol"] / 1e6, 1),
+            }
             for c in picked_high
         ],
     }

@@ -1,13 +1,13 @@
 {
-  "updated_at_wib": "2026-12-10T17:50:13+07:00",
-  "rolling_v3_trades": 10,
-  "rolling_buy_wl": "2W/1L",
-  "rolling_sell_wl": "0W/7L",
+  "updated_at_wib": "2026-12-11T05:10:58+07:00",
+  "rolling_v3_trades": 12,
+  "rolling_buy_wl": "3W/1L",
+  "rolling_sell_wl": "1W/7L",
   "min_volume_ratio": 1.5,
   "buy_threshold_adj": 0,
   "sell_threshold_adj": 8,
   "notes": [
-    "Auto-Adapt: Winrate SELL rendah (0W/7L) -> perketat threshold SELL +8 poin.",
-    "Auto-Adapt: WIN punya volume lebih tinggi (1.66x vs 1.45x) -> min_vol diset 1.5x."
+    "Auto-Adapt: Winrate SELL rendah (1W/7L) -> perketat threshold SELL +8 poin.",
+    "Auto-Adapt: WIN punya volume lebih tinggi (2.25x vs 1.45x) -> min_vol diset 1.5x."
   ]
 }

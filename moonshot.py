@@ -1,0 +1,345 @@
+import json
+from datetime import datetime, timedelta, timezone
+from typing import Any, Dict, List
+
+from db import get_conn, init_db
+from engine import fetch_klines, load_config, ms_to_wib_iso
+from screener import EXCLUDED_BASES, fetch_24h_tickers
+
+WIB = timezone(timedelta(hours=7))
+CAPITAL_IDR = 300_000.0
+
+EXPERIMENTS = [
+    {
+        "code": "M1_MOONSHOT_SPOT_3X",
+        "title": "Spot 1x Moonshot (Target +200% / SL -35%)",
+        "direction": "BUY",
+        "leverage": 1.0,
+        "spot_tp_pct": 200.0,
+        "spot_sl_pct": 35.0,
+        "target_roi_pct": 200.0,
+        "picker": "EXPLOSIVE_UP",
+    },
+    {
+        "code": "M2_JACKPOT_LEV10X_1000PCT",
+        "title": "Leverage 10x Jackpot (Target +1000% / Liq -9%)",
+        "direction": "BUY",
+        "leverage": 10.0,
+        "spot_tp_pct": 100.0,
+        "spot_sl_pct": 9.0,
+        "target_roi_pct": 1000.0,
+        "picker": "EXPLOSIVE_UP",
+    },
+    {
+        "code": "M3_DEGEN_LEV20X_BREAKOUT",
+        "title": "Leverage 20x Pre-Breakout (Target +500% / Liq -4.5%)",
+        "direction": "BUY",
+        "leverage": 20.0,
+        "spot_tp_pct": 25.0,
+        "spot_sl_pct": 4.5,
+        "target_roi_pct": 500.0,
+        "picker": "PRE_BREAKOUT",
+    },
+    {
+        "code": "M4_CRASH_SHORT_LEV10X",
+        "title": "Short Leverage 10x Over-Pump (Target +300% / Liq +9%)",
+        "direction": "SELL",
+        "leverage": 10.0,
+        "spot_tp_pct": 30.0,
+        "spot_sl_pct": 9.0,
+        "target_roi_pct": 300.0,
+        "picker": "OVERPUMP_SHORT",
+    },
+    {
+        "code": "M5_ALLIN_LOTTERY_50X",
+        "title": "Leverage 50x Lotre Ekstrem (Target +1000% / Liq -1.8%)",
+        "direction": "BUY",
+        "leverage": 50.0,
+        "spot_tp_pct": 20.0,
+        "spot_sl_pct": 1.8,
+        "target_roi_pct": 1000.0,
+        "picker": "PRE_BREAKOUT",
+    },
+]
+
+
+def now_wib() -> datetime:
+    return datetime.now(WIB)
+
+
+def init_moonshot_table() -> None:
+    init_db()
+    with get_conn() as conn:
+        conn.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS moonshot_experiments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                exp_code TEXT NOT NULL,
+                exp_title TEXT NOT NULL,
+                attempt_no INTEGER NOT NULL DEFAULT 1,
+                created_at_wib TEXT NOT NULL,
+                entry_time_ms INTEGER NOT NULL,
+                symbol TEXT NOT NULL,
+                direction TEXT NOT NULL,
+                leverage REAL NOT NULL,
+                entry_price REAL NOT NULL,
+                tp_price REAL NOT NULL,
+                sl_liq_price REAL NOT NULL,
+                target_roi_pct REAL NOT NULL,
+                status TEXT NOT NULL DEFAULT 'OPEN',
+                exit_price REAL,
+                exit_time_wib TEXT,
+                roi_pct REAL DEFAULT 0.0,
+                pnl_idr INTEGER DEFAULT 0,
+                note TEXT
+            );
+            CREATE INDEX IF NOT EXISTS idx_moon_code_status ON moonshot_experiments(exp_code, status);
+            """
+        )
+
+
+def _pick_candidates() -> Dict[str, List[Dict[str, Any]]]:
+    tickers = fetch_24h_tickers()
+    explosive = []
+    prebreak = []
+    overpump = []
+
+    for t in tickers:
+        sym = t.get("symbol", "")
+        if not sym.endswith("USDT"):
+            continue
+        base = sym[:-4]
+        if base in EXCLUDED_BASES or base in ("BTC", "ETH", "BNB") or base.endswith(("UP", "DOWN", "BULL", "BEAR")):
+            continue
+        try:
+            last_p = float(t["lastPrice"])
+            high_p = float(t["highPrice"])
+            low_p = float(t["lowPrice"])
+            qvol = float(t["quoteVolume"])
+            chg = float(t["priceChangePercent"])
+        except Exception:
+            continue
+        if last_p <= 0 or high_p <= low_p or qvol < 8_000_000:
+            continue
+
+        pos = (last_p - low_p) / (high_p - low_p)
+        rng = (high_p - low_p) / low_p * 100.0
+
+        # Pre-breakout: +3% to +22%, pressing near 24h high >= 75%
+        if 3.0 <= chg <= 22.0 and pos >= 0.75:
+            prebreak.append({"symbol": sym, "price": last_p, "chg": chg, "vol_m": qvol / 1e6, "score": pos * 50 + chg * 2})
+
+        # Explosive up: strong momentum +10% to +80% with big volume
+        if 10.0 <= chg <= 80.0 and qvol >= 12_000_000:
+            explosive.append({"symbol": sym, "price": last_p, "chg": chg, "vol_m": qvol / 1e6, "score": chg * 2 + rng})
+
+        # Over-pump short: already pumped >= +30% and pulled back off the high (pos <= 0.85)
+        if chg >= 30.0 and pos <= 0.88:
+            overpump.append({"symbol": sym, "price": last_p, "chg": chg, "vol_m": qvol / 1e6, "score": chg * 2 + (1 - pos) * 50})
+
+    explosive.sort(key=lambda x: x["score"], reverse=True)
+    prebreak.sort(key=lambda x: x["score"], reverse=True)
+    overpump.sort(key=lambda x: x["score"], reverse=True)
+
+    # Fallback if a bucket is empty
+    if not overpump and explosive:
+        overpump = explosive[:]
+    if not prebreak and explosive:
+        prebreak = explosive[:]
+    if not explosive and prebreak:
+        explosive = prebreak[:]
+
+    return {
+        "EXPLOSIVE_UP": explosive,
+        "PRE_BREAKOUT": prebreak,
+        "OVERPUMP_SHORT": overpump,
+    }
+
+
+def evaluate_moonshots() -> List[Dict[str, Any]]:
+    cfg = load_config()
+    eps = cfg["binance_endpoints"]
+    now_ms = int(now_wib().timestamp() * 1000)
+    closed_events = []
+
+    with get_conn() as conn:
+        opens = [dict(r) for r in conn.execute("SELECT * FROM moonshot_experiments WHERE status = 'OPEN'").fetchall()]
+
+    for m in opens:
+        sym = m["symbol"]
+        start_ms = m["entry_time_ms"] + 15 * 60 * 1000
+        candles = fetch_klines(sym, "15m", eps, limit=500, start_time_ms=start_ms)
+        closed_c = [c for c in candles if c["close_time"] <= now_ms]
+        if not closed_c:
+            continue
+
+        sig = m["direction"]
+        tp = m["tp_price"]
+        sl = m["sl_liq_price"]
+        lev = m["leverage"]
+
+        outcome = None
+        exit_p = None
+        exit_ts = None
+        for c in closed_c:
+            if sig == "BUY":
+                hit_sl = c["low"] <= sl
+                hit_tp = c["high"] >= tp
+            else:
+                hit_sl = c["high"] >= sl
+                hit_tp = c["low"] <= tp
+
+            if hit_sl:
+                outcome = "LIQUIDATED" if lev > 1.0 else "LOSS"
+                exit_p = sl
+                exit_ts = ms_to_wib_iso(c["close_time"])
+                break
+            if hit_tp:
+                outcome = "JACKPOT_WIN"
+                exit_p = tp
+                exit_ts = ms_to_wib_iso(c["close_time"])
+                break
+
+        if outcome is None:
+            continue
+
+        if outcome == "LIQUIDATED":
+            roi_pct = -100.0
+            pnl_idr = -int(CAPITAL_IDR)
+        elif outcome == "LOSS":
+            roi_pct = -round(((abs(m["entry_price"] - exit_p) / m["entry_price"]) * 100.0) + 0.2, 2)
+            pnl_idr = int(round(CAPITAL_IDR * roi_pct / 100.0))
+        else:
+            roi_pct = round(m["target_roi_pct"] - (0.2 * lev), 2)
+            pnl_idr = int(round(CAPITAL_IDR * roi_pct / 100.0))
+
+        with get_conn() as conn:
+            conn.execute(
+                """
+                UPDATE moonshot_experiments
+                SET status = ?, exit_price = ?, exit_time_wib = ?, roi_pct = ?, pnl_idr = ?
+                WHERE id = ?
+                """,
+                (outcome, round(exit_p, 8), exit_ts, roi_pct, pnl_idr, m["id"]),
+            )
+        closed_events.append({"code": m["exp_code"], "symbol": sym, "status": outcome, "roi_pct": roi_pct, "pnl_idr": pnl_idr})
+
+    return closed_events
+
+
+def launch_missing_moonshots() -> List[Dict[str, Any]]:
+    cands = _pick_candidates()
+    launched = []
+    used_syms = set()
+
+    with get_conn() as conn:
+        for exp in EXPERIMENTS:
+            open_row = conn.execute(
+                "SELECT id FROM moonshot_experiments WHERE exp_code = ? AND status = 'OPEN' LIMIT 1",
+                (exp["code"],),
+            ).fetchone()
+            if open_row:
+                continue
+
+            pool = cands.get(exp["picker"], [])
+            pick = None
+            for p in pool:
+                if p["symbol"] not in used_syms:
+                    pick = p
+                    break
+            if not pick and pool:
+                pick = pool[0]
+            if not pick:
+                continue
+
+            used_syms.add(pick["symbol"])
+            entry = pick["price"]
+            if exp["direction"] == "BUY":
+                tp = entry * (1.0 + exp["spot_tp_pct"] / 100.0)
+                sl = entry * (1.0 - exp["spot_sl_pct"] / 100.0)
+            else:
+                tp = entry * (1.0 - exp["spot_tp_pct"] / 100.0)
+                sl = entry * (1.0 + exp["spot_sl_pct"] / 100.0)
+
+            prev_cnt = conn.execute(
+                "SELECT COUNT(*) FROM moonshot_experiments WHERE exp_code = ?",
+                (exp["code"],),
+            ).fetchone()[0]
+
+            now = now_wib()
+            note = f"Dipilih otomatis ({exp['picker']}): Chg 24j {pick['chg']:+.1f}%, Vol ${pick['vol_m']:.1f}M"
+            conn.execute(
+                """
+                INSERT INTO moonshot_experiments (
+                    exp_code, exp_title, attempt_no, created_at_wib, entry_time_ms,
+                    symbol, direction, leverage, entry_price, tp_price, sl_liq_price,
+                    target_roi_pct, status, note
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'OPEN', ?)
+                """,
+                (
+                    exp["code"],
+                    exp["title"],
+                    int(prev_cnt) + 1,
+                    now.isoformat(timespec="seconds"),
+                    int(now.timestamp() * 1000),
+                    pick["symbol"],
+                    exp["direction"],
+                    exp["leverage"],
+                    round(entry, 8),
+                    round(tp, 8),
+                    round(sl, 8),
+                    exp["target_roi_pct"],
+                    note,
+                ),
+            )
+            launched.append(
+                {
+                    "code": exp["code"],
+                    "attempt": int(prev_cnt) + 1,
+                    "symbol": pick["symbol"],
+                    "direction": exp["direction"],
+                    "leverage": exp["leverage"],
+                    "entry": round(entry, 8),
+                    "tp": round(tp, 8),
+                    "sl_liq": round(sl, 8),
+                    "target_roi_pct": exp["target_roi_pct"],
+                    "note": note,
+                }
+            )
+    return launched
+
+
+def get_moonshot_summary() -> Dict[str, Any]:
+    init_moonshot_table()
+    with get_conn() as conn:
+        rows = [dict(r) for r in conn.execute("SELECT * FROM moonshot_experiments ORDER BY id DESC").fetchall()]
+
+    by_code: Dict[str, Dict[str, Any]] = {}
+    for exp in EXPERIMENTS:
+        code = exp["code"]
+        erows = [r for r in rows if r["exp_code"] == code]
+        wins = sum(1 for r in erows if r["status"] == "JACKPOT_WIN")
+        liqs = sum(1 for r in erows if r["status"] in ("LIQUIDATED", "LOSS"))
+        net_idr = sum(int(r.get("pnl_idr") or 0) for r in erows if r["status"] != "OPEN")
+        active = next((r for r in erows if r["status"] == "OPEN"), None)
+        by_code[code] = {
+            "title": exp["title"],
+            "attempts": len(erows),
+            "jackpot_wins": wins,
+            "liquidated_or_loss": liqs,
+            "net_pnl_idr": net_idr,
+            "active": active,
+        }
+    return {"experiments": by_code, "total_records": len(rows)}
+
+
+def main() -> None:
+    init_moonshot_table()
+    closed = evaluate_moonshots()
+    launched = launch_missing_moonshots()
+    summary = get_moonshot_summary()
+    print(json.dumps({"closed": closed, "launched": launched, "summary": summary}, indent=2, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

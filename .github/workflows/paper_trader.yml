@@ -30,6 +30,7 @@ jobs:
           python engine.py run
           python engine.py evaluate
           python learner.py
+          python moonshot.py
 
       - name: Generate daily & weekly reports
         run: |

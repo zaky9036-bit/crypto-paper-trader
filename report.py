@@ -14,6 +14,7 @@ from db import (
     init_db,
     query_predictions_since,
 )
+from moonshot import get_moonshot_summary
 from simulator import run_simulations
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -106,12 +107,14 @@ def summarize(rows: List[Dict[str, Any]], label: str, since_iso: str) -> Dict[st
     simulations = run_simulations()
     lessons = get_recent_lessons(limit=7)
     special_dates = get_special_market_dates(limit=15)
+    moonshots = get_moonshot_summary()
     return {
         "report_type": label,
         "generated_at_wib": now_wib().isoformat(timespec="seconds"),
         "since_wib": since_iso,
         "active_watchlist": latest_watchlist,
         "simulations_300k": simulations,
+        "moonshot_lab": moonshots,
         "daily_lessons": lessons,
         "special_market_dates": special_dates,
         "summary": {
@@ -340,6 +343,23 @@ def render_html(data: Dict[str, Any]) -> str:
     if not sp_rows:
         sp_rows = "<tr><td colspan='4' style='text-align:center;color:#94a3b8'>Belum ada tanggal khusus tercatat.</td></tr>"
 
+    moon_rows = ""
+    for code, m in ((data.get("moonshot_lab") or {}).get("experiments") or {}).items():
+        act = m.get("active")
+        act_txt = (
+            f"{act['symbol']} {act['direction']} {act['leverage']:.0f}x @ {act['entry_price']} (TP {act['tp_price']} / Liq {act['sl_liq_price']})"
+            if act else "Menunggu kandidat"
+        )
+        col = "#22c55e" if m["net_pnl_idr"] >= 0 else "#ef4444"
+        moon_rows += (
+            f"<tr><td><b>{html.escape(code)}</b><div style='font-size:11px;color:#94a3b8'>{html.escape(m['title'])}</div></td>"
+            f"<td>{m['attempts']}</td>"
+            f"<td style='color:#22c55e'>{m['jackpot_wins']}</td>"
+            f"<td style='color:#ef4444'>{m['liquidated_or_loss']}</td>"
+            f"<td style='color:{col}'>{_idr(m['net_pnl_idr'])}</td>"
+            f"<td style='font-size:12px'>{html.escape(act_txt)}</td></tr>"
+        )
+
     return f"""<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -429,6 +449,14 @@ def render_html(data: Dict[str, Any]) -> str:
     <ul style="margin:0 0 12px 18px;padding:0;line-height:1.6;font-size:13px">{ipo_html}</ul>
     <h3 style="margin:10px 0 6px;font-size:14px;color:#cbd5e1">Berita Crypto Terbaru</h3>
     <ul style="margin:0 0 6px 18px;padding:0;line-height:1.6;font-size:13px">{crypto_news_html}</ul>
+  </div>
+
+  <div class="box">
+    <h2>Lab 5 Percobaan Nekat (Moonshot / Target 200%–1000% · Modal Rp 300k/Percobaan)</h2>
+    <table>
+      <thead><tr><th>Eksperimen</th><th>Total Uji</th><th>Jackpot WIN</th><th>Liquidated/Loss</th><th>Net PnL (Rp)</th><th>Posisi Aktif Sekarang</th></tr></thead>
+      <tbody>{moon_rows}</tbody>
+    </table>
   </div>
 
   <div class="box">

@@ -24,7 +24,17 @@ from screener import select_daily_pairs
 
 BASE_DIR = Path(__file__).resolve().parent
 CONFIG_PATH = BASE_DIR / "config.json"
+LEARNED_PATH = BASE_DIR / "learned_params.json"
 WIB = timezone(timedelta(hours=7))
+
+
+def load_learned_params() -> Dict[str, Any]:
+    if LEARNED_PATH.exists():
+        try:
+            return json.loads(LEARNED_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return {"min_volume_ratio": 1.30, "buy_threshold_adj": 0, "sell_threshold_adj": 0}
 
 
 def load_config() -> Dict[str, Any]:
@@ -335,28 +345,36 @@ def generate_signal(
         sell_score += 7
         reasons_sell.append(f"Berita negatif/FUD ({news_score:+d})")
 
-    # Hard Macro & Pullback Gates (v3.0)
+    # Load daily auto-learned adaptive parameters (v3.1)
+    lp = load_learned_params()
+    min_vol = float(lp.get("min_volume_ratio", 1.30))
+    buy_adj = int(lp.get("buy_threshold_adj", 0))
+    sell_adj = int(lp.get("sell_threshold_adj", 0))
+
+    # Hard Macro, Strict Alignment (NO 1h SIDEWAYS!) & Pullback Gates (v3.1)
     buy_allowed = (
-        trend_4h != "BEARISH"
-        and trend_1h != "BEARISH"
+        trend_4h == "BULLISH"
+        and trend_1h == "BULLISH"
         and not (timeframe == "15m" and macro_bias == "BEARISH")
         and in_buy_pullback
         and (38 <= rsi <= 58)
-        and vol_ratio >= 1.15
+        and vol_ratio >= min_vol
         and c["close"] > c["open"]
     )
+    # Anti-Short-at-Bottom: in extreme panic (F&G <= 12), require stronger volume >= 1.6x to SELL
+    min_sell_vol = max(min_vol, 1.60) if fng_value <= 12 else min_vol
     sell_allowed = (
-        trend_4h != "BULLISH"
-        and trend_1h != "BULLISH"
+        trend_4h == "BEARISH"
+        and trend_1h == "BEARISH"
         and not (timeframe == "15m" and macro_bias == "BULLISH")
         and in_sell_pullback
         and (42 <= rsi <= 62)
-        and vol_ratio >= 1.15
+        and vol_ratio >= min_sell_vol
         and c["close"] < c["open"]
     )
 
-    buy_threshold = 82 if fng_value <= 20 else 78
-    sell_threshold = 82 if fng_value >= 80 else 78
+    buy_threshold = (82 if fng_value <= 20 else 78) + buy_adj
+    sell_threshold = (92 if fng_value <= 12 else (82 if fng_value >= 80 else 78)) + sell_adj
 
     if buy_allowed and buy_score >= buy_threshold and buy_score > sell_score + 20:
         sl = close - atr * sl_mult
@@ -528,8 +546,15 @@ def evaluate_open_trades(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
 
         loss_cat = None
         loss_note = None
+        win_note = None
         if outcome == "LOSS":
             loss_cat, loss_note = classify_loss(pred, closed_after, hit_idx)
+        elif outcome == "WIN":
+            win_note = (
+                f"MENANG +{pnl_net:.2f}% ({pred['signal']} {symbol} {tf}) dalam {hit_idx + 1} candle · "
+                f"1h={pred.get('trend_1h')}, RSI={pred.get('rsi')}, Vol={pred.get('volume_ratio')}x · "
+                f"Alasan: {pred.get('reason')}"
+            )
 
         eval_ts = now_wib().isoformat(timespec="seconds")
         update_prediction_result(
@@ -542,6 +567,7 @@ def evaluate_open_trades(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
             loss_category=loss_cat,
             loss_analysis=loss_note,
             evaluated_at=eval_ts,
+            win_analysis=win_note,
         )
         results.append(
             {

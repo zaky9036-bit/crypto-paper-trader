@@ -6,7 +6,14 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List
 
-from db import get_latest_intel, get_latest_watchlist, init_db, query_predictions_since
+from db import (
+    get_latest_intel,
+    get_latest_watchlist,
+    get_recent_lessons,
+    get_special_market_dates,
+    init_db,
+    query_predictions_since,
+)
 from simulator import run_simulations
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -97,12 +104,16 @@ def summarize(rows: List[Dict[str, Any]], label: str, since_iso: str) -> Dict[st
     latest_intel = get_latest_intel() or {}
     latest_watchlist = get_latest_watchlist() or {}
     simulations = run_simulations()
+    lessons = get_recent_lessons(limit=7)
+    special_dates = get_special_market_dates(limit=15)
     return {
         "report_type": label,
         "generated_at_wib": now_wib().isoformat(timespec="seconds"),
         "since_wib": since_iso,
         "active_watchlist": latest_watchlist,
         "simulations_300k": simulations,
+        "daily_lessons": lessons,
+        "special_market_dates": special_dates,
         "summary": {
             "total_scans": total_scans,
             "wait_count": wait_count,
@@ -305,6 +316,30 @@ def render_html(data: Dict[str, Any]) -> str:
             f"<td>{p['win']}W/{p['loss']}L</td><td>{p['max_drawdown_pct']:.1f}%</td></tr>"
         )
 
+    lesson_rows = ""
+    for ls in data.get("daily_lessons") or []:
+        lesson_rows += (
+            f"<tr><td><code>{html.escape(ls['date_wib'])}</code></td>"
+            f"<td>{ls['wins']}W / {ls['losses']}L ({ls['net_pnl_pct']:+.2f}%)</td>"
+            f"<td style='color:#22c55e'>{html.escape(ls.get('win_drivers') or '-')}</td>"
+            f"<td style='color:#f87171'>{html.escape(ls.get('loss_drivers') or '-')}</td>"
+            f"<td style='color:#38bdf8'>{html.escape(ls.get('strategy_adjustments') or '-')}</td></tr>"
+        )
+    if not lesson_rows:
+        lesson_rows = "<tr><td colspan='5' style='text-align:center;color:#94a3b8'>Belum ada catatan auto-learning.</td></tr>"
+
+    sp_rows = ""
+    for sp in data.get("special_market_dates") or []:
+        sev_col = "#ef4444" if sp["severity"] == "HIGH" else "#fbbf24"
+        sp_rows += (
+            f"<tr><td><code>{html.escape(sp['date_wib'])}</code></td>"
+            f"<td><span style='color:{sev_col};font-weight:700'>{html.escape(sp['event_tag'])}</span></td>"
+            f"<td>BTC ${sp['btc_price']:,.0f} ({sp['btc_change_24h_pct']:+.1f}%) · F&amp;G {sp['fear_greed_value']}</td>"
+            f"<td>{html.escape(sp.get('market_impact_note') or '-')}<div style='font-size:11px;color:#94a3b8;margin-top:2px'>{html.escape((sp.get('trigger_headlines') or '')[:180])}</div></td></tr>"
+        )
+    if not sp_rows:
+        sp_rows = "<tr><td colspan='4' style='text-align:center;color:#94a3b8'>Belum ada tanggal khusus tercatat.</td></tr>"
+
     return f"""<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -394,6 +429,22 @@ def render_html(data: Dict[str, Any]) -> str:
     <ul style="margin:0 0 12px 18px;padding:0;line-height:1.6;font-size:13px">{ipo_html}</ul>
     <h3 style="margin:10px 0 6px;font-size:14px;color:#cbd5e1">Berita Crypto Terbaru</h3>
     <ul style="margin:0 0 6px 18px;padding:0;line-height:1.6;font-size:13px">{crypto_news_html}</ul>
+  </div>
+
+  <div class="box">
+    <h2>Auto-Learning Harian (Belajar dari WIN &amp; LOSS Otomatis)</h2>
+    <table>
+      <thead><tr><th>Tanggal</th><th>Hasil</th><th>Kenapa Menang</th><th>Kenapa Kalah</th><th>Penyesuaian Otomatis</th></tr></thead>
+      <tbody>{lesson_rows}</tbody>
+    </table>
+  </div>
+
+  <div class="box">
+    <h2>Kalender Tanggal Khusus &amp; Data Penggerak Pasar</h2>
+    <table>
+      <thead><tr><th>Tanggal</th><th>Tag Peristiwa</th><th>Kondisi Pasar</th><th>Dampak &amp; Berita Pemicu</th></tr></thead>
+      <tbody>{sp_rows}</tbody>
+    </table>
   </div>
 
   <div class="box">

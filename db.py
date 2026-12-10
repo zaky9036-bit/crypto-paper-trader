@@ -80,12 +80,48 @@ def init_db() -> None:
                 payload_json TEXT NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS daily_lessons (
+                date_wib TEXT PRIMARY KEY,
+                updated_at_wib TEXT NOT NULL,
+                trades_closed INTEGER DEFAULT 0,
+                wins INTEGER DEFAULT 0,
+                losses INTEGER DEFAULT 0,
+                winrate_pct REAL DEFAULT 0.0,
+                net_pnl_pct REAL DEFAULT 0.0,
+                win_drivers TEXT,
+                loss_drivers TEXT,
+                strategy_adjustments TEXT,
+                summary_json TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS special_market_dates (
+                date_wib TEXT NOT NULL,
+                event_tag TEXT NOT NULL,
+                severity TEXT NOT NULL,
+                btc_price REAL,
+                btc_change_24h_pct REAL,
+                eth_change_24h_pct REAL,
+                fear_greed_value INTEGER,
+                macro_bias TEXT,
+                top_mover_symbol TEXT,
+                top_mover_pct REAL,
+                trigger_headlines TEXT,
+                market_impact_note TEXT,
+                recorded_at_wib TEXT NOT NULL,
+                PRIMARY KEY (date_wib, event_tag)
+            );
+
             CREATE INDEX IF NOT EXISTS idx_pred_status ON predictions(status);
             CREATE INDEX IF NOT EXISTS idx_pred_created ON predictions(created_at);
             CREATE INDEX IF NOT EXISTS idx_pred_symbol_tf ON predictions(symbol, timeframe);
             CREATE INDEX IF NOT EXISTS idx_intel_recorded ON intel_snapshots(recorded_at);
+            CREATE INDEX IF NOT EXISTS idx_special_dates ON special_market_dates(date_wib);
             """
         )
+        # Safe schema migration for win_analysis column
+        cols = [r["name"] for r in conn.execute("PRAGMA table_info(predictions)").fetchall()]
+        if "win_analysis" not in cols:
+            conn.execute("ALTER TABLE predictions ADD COLUMN win_analysis TEXT")
 
 
 def save_daily_watchlist(meta: Dict[str, Any]) -> None:
@@ -215,6 +251,7 @@ def update_prediction_result(
     loss_category: Optional[str],
     loss_analysis: Optional[str],
     evaluated_at: str,
+    win_analysis: Optional[str] = None,
 ) -> None:
     with get_conn() as conn:
         conn.execute(
@@ -227,6 +264,7 @@ def update_prediction_result(
                 pnl_net_pct = ?,
                 loss_category = ?,
                 loss_analysis = ?,
+                win_analysis = ?,
                 evaluated_at = ?
             WHERE id = ?
             """,
@@ -238,6 +276,7 @@ def update_prediction_result(
                 pnl_net_pct,
                 loss_category,
                 loss_analysis,
+                win_analysis,
                 evaluated_at,
                 pred_id,
             ),
@@ -261,6 +300,24 @@ def get_all_predictions(limit: int = 500) -> List[Dict[str, Any]]:
     with get_conn() as conn:
         rows = conn.execute(
             "SELECT * FROM predictions ORDER BY created_at DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+
+def get_recent_lessons(limit: int = 7) -> List[Dict[str, Any]]:
+    with get_conn() as conn:
+        rows = conn.execute(
+            "SELECT * FROM daily_lessons ORDER BY date_wib DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+
+def get_special_market_dates(limit: int = 15) -> List[Dict[str, Any]]:
+    with get_conn() as conn:
+        rows = conn.execute(
+            "SELECT * FROM special_market_dates ORDER BY date_wib DESC, severity ASC LIMIT ?",
             (limit,),
         ).fetchall()
         return [dict(r) for r in rows]

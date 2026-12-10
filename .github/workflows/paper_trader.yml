@@ -29,6 +29,7 @@ jobs:
         run: |
           python engine.py run
           python engine.py evaluate
+          python learner.py
 
       - name: Generate daily & weekly reports
         run: |
@@ -40,7 +41,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add config.json trading_log.db reports/
+          git add config.json learned_params.json trading_log.db reports/
           if ! git diff --cached --quiet; then
             git commit -m "chore(trader): update scan & recap ($(TZ=Asia/Jakarta date '+%Y-%m-%d %H:%M WIB'))"
             git push

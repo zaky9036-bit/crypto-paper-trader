@@ -156,6 +156,15 @@ def _pick_candidates() -> Dict[str, List[Dict[str, Any]]]:
     }
 
 
+def _cot_rules(leverage: float) -> Dict[str, Any]:
+    """Smart Cut-Off Time (COT) rules by leverage tier (in 15m candles)."""
+    if leverage >= 20.0:
+        return {"profit_cot_candles": 24, "profit_cot_min_roi": 25.0, "stagnant_cot_candles": 48}   # 6h profit COT, 12h stagnant COT
+    if leverage >= 10.0:
+        return {"profit_cot_candles": 48, "profit_cot_min_roi": 40.0, "stagnant_cot_candles": 96}   # 12h profit COT, 24h stagnant COT
+    return {"profit_cot_candles": 96, "profit_cot_min_roi": 25.0, "stagnant_cot_candles": 288}      # 24h profit COT, 72h stagnant COT
+
+
 def evaluate_moonshots() -> List[Dict[str, Any]]:
     cfg = load_config()
     eps = cfg["binance_endpoints"]
@@ -174,30 +183,78 @@ def evaluate_moonshots() -> List[Dict[str, Any]]:
             continue
 
         sig = m["direction"]
+        entry = m["entry_price"]
         tp = m["tp_price"]
         sl = m["sl_liq_price"]
         lev = m["leverage"]
+        cot = _cot_rules(lev)
 
         outcome = None
         exit_p = None
         exit_ts = None
-        for c in closed_c:
+        exit_note = ""
+        peak_roi = 0.0
+
+        for idx, c in enumerate(closed_c):
             if sig == "BUY":
                 hit_sl = c["low"] <= sl
                 hit_tp = c["high"] >= tp
+                best_raw = (c["high"] - entry) / entry * 100.0
+                close_raw = (c["close"] - entry) / entry * 100.0
             else:
                 hit_sl = c["high"] >= sl
                 hit_tp = c["low"] <= tp
+                best_raw = (entry - c["low"]) / entry * 100.0
+                close_raw = (entry - c["close"]) / entry * 100.0
 
+            best_roi = best_raw * lev
+            close_roi = close_raw * lev
+            if best_roi > peak_roi:
+                peak_roi = best_roi
+
+            # 1. Hard SL / Liquidation check
             if hit_sl:
                 outcome = "LIQUIDATED" if lev > 1.0 else "LOSS"
                 exit_p = sl
                 exit_ts = ms_to_wib_iso(c["close_time"])
+                exit_note = " | Kena SL/Likuidasi"
                 break
+
+            # 2. Hard Jackpot TP check
             if hit_tp:
                 outcome = "JACKPOT_WIN"
                 exit_p = tp
                 exit_ts = ms_to_wib_iso(c["close_time"])
+                exit_note = " | Kena Target TP Penuh"
+                break
+
+            # 3. Trailing Profit Lock (never let a +100% or +200% winner go back to Rp 0!)
+            if peak_roi >= 200.0 and close_roi <= 130.0:
+                outcome = "JACKPOT_WIN"
+                exit_p = c["close"]
+                exit_ts = ms_to_wib_iso(c["close_time"])
+                exit_note = f" | Trailing Lock (+200% peak -> kunci +{close_roi:.0f}%)"
+                break
+            if peak_roi >= 100.0 and close_roi <= 50.0:
+                outcome = "JACKPOT_WIN"
+                exit_p = c["close"]
+                exit_ts = ms_to_wib_iso(c["close_time"])
+                exit_note = f" | Trailing Lock (+100% peak -> kunci +{close_roi:.0f}%)"
+                break
+
+            # 4. Smart Cut-Off Time (COT): lock profit or exit stagnant sideways
+            candles_held = idx + 1
+            if candles_held >= cot["profit_cot_candles"] and close_roi >= cot["profit_cot_min_roi"]:
+                outcome = "JACKPOT_WIN"
+                exit_p = c["close"]
+                exit_ts = ms_to_wib_iso(c["close_time"])
+                exit_note = f" | COT Profit Lock ({candles_held*15//60}j, +{close_roi:.0f}%)"
+                break
+            if candles_held >= cot["stagnant_cot_candles"]:
+                outcome = "JACKPOT_WIN" if close_roi > (0.2 * lev) else "LOSS"
+                exit_p = c["close"]
+                exit_ts = ms_to_wib_iso(c["close_time"])
+                exit_note = f" | COT Stagnan ({candles_held*15//60}j, rotasi koin baru)"
                 break
 
         if outcome is None:
@@ -206,23 +263,22 @@ def evaluate_moonshots() -> List[Dict[str, Any]]:
         if outcome == "LIQUIDATED":
             roi_pct = -100.0
             pnl_idr = -int(CAPITAL_IDR)
-        elif outcome == "LOSS":
-            roi_pct = -round(((abs(m["entry_price"] - exit_p) / m["entry_price"]) * 100.0) + 0.2, 2)
-            pnl_idr = int(round(CAPITAL_IDR * roi_pct / 100.0))
         else:
-            roi_pct = round(m["target_roi_pct"] - (0.2 * lev), 2)
+            raw_exit = ((exit_p - entry) / entry * 100.0) if sig == "BUY" else ((entry - exit_p) / entry * 100.0)
+            roi_pct = round((raw_exit * lev) - (0.2 * lev), 2)
             pnl_idr = int(round(CAPITAL_IDR * roi_pct / 100.0))
 
         with get_conn() as conn:
             conn.execute(
                 """
                 UPDATE moonshot_experiments
-                SET status = ?, exit_price = ?, exit_time_wib = ?, roi_pct = ?, pnl_idr = ?
+                SET status = ?, exit_price = ?, exit_time_wib = ?, roi_pct = ?, pnl_idr = ?,
+                    note = COALESCE(note, '') || ?
                 WHERE id = ?
                 """,
-                (outcome, round(exit_p, 8), exit_ts, roi_pct, pnl_idr, m["id"]),
+                (outcome, round(exit_p, 8), exit_ts, roi_pct, pnl_idr, exit_note, m["id"]),
             )
-        closed_events.append({"code": m["exp_code"], "symbol": sym, "status": outcome, "roi_pct": roi_pct, "pnl_idr": pnl_idr})
+        closed_events.append({"code": m["exp_code"], "symbol": sym, "status": outcome, "roi_pct": roi_pct, "pnl_idr": pnl_idr, "reason": exit_note.strip(" |")})
 
     return closed_events
 

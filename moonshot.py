@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List
 
 from db import get_conn, init_db
-from engine import fetch_klines, load_config, ms_to_wib_iso
+from engine import analyze_candles, fetch_klines, load_config, ms_to_wib_iso
 from screener import EXCLUDED_BASES, fetch_24h_tickers
 
 WIB = timezone(timedelta(hours=7))
@@ -125,16 +125,16 @@ def _pick_candidates() -> Dict[str, List[Dict[str, Any]]]:
         pos = (last_p - low_p) / (high_p - low_p)
         rng = (high_p - low_p) / low_p * 100.0
 
-        # Pre-breakout: +3% to +22%, pressing near 24h high >= 75%
-        if 3.0 <= chg <= 22.0 and pos >= 0.75:
+        # Pre-breakout: +2% to +20%, pressing near 24h high >= 72%
+        if 2.0 <= chg <= 20.0 and pos >= 0.72:
             prebreak.append({"symbol": sym, "price": last_p, "chg": chg, "vol_m": qvol / 1e6, "score": pos * 50 + chg * 2})
 
-        # Explosive up: strong momentum +10% to +80% with big volume
-        if 10.0 <= chg <= 80.0 and qvol >= 12_000_000:
-            explosive.append({"symbol": sym, "price": last_p, "chg": chg, "vol_m": qvol / 1e6, "score": chg * 2 + rng})
+        # Early momentum (FIX #1: cap at +22% max so M2 stops buying +60% tops and getting liquidated!)
+        if 5.0 <= chg <= 22.0 and qvol >= 10_000_000 and pos >= 0.65:
+            explosive.append({"symbol": sym, "price": last_p, "chg": chg, "vol_m": qvol / 1e6, "score": chg * 2 + rng + pos * 30})
 
-        # Over-pump short: already pumped >= +30% and pulled back off the high (pos <= 0.85)
-        if chg >= 30.0 and pos <= 0.88:
+        # Over-pump short: already pumped >= +30% and showing pullback off high (pos <= 0.85)
+        if chg >= 30.0 and pos <= 0.85:
             overpump.append({"symbol": sym, "price": last_p, "chg": chg, "vol_m": qvol / 1e6, "score": chg * 2 + (1 - pos) * 50})
 
     explosive.sort(key=lambda x: x["score"], reverse=True)
@@ -283,12 +283,35 @@ def evaluate_moonshots() -> List[Dict[str, Any]]:
     return closed_events
 
 
+def _confirm_15m_candle(symbol: str, direction: str, endpoints: List[str]) -> bool:
+    """FIX #3: Require 15m directional candle & RSI confirmation before opening any moonshot."""
+    try:
+        candles = fetch_klines(symbol, "15m", endpoints, limit=60)
+        m = analyze_candles(candles)
+        c = m["candle"]
+        rsi = m["rsi"]
+        if direction == "BUY":
+            return c["close"] > c["open"] and c["close"] >= m["ema9"] and rsi < 68.0
+        else:
+            # For over-pump SHORT, require red rejection candle so we don't short mid-rocket
+            return c["close"] < c["open"] and rsi > 52.0
+    except Exception:
+        return False
+
+
 def launch_missing_moonshots() -> List[Dict[str, Any]]:
+    cfg = load_config()
+    eps = cfg["binance_endpoints"]
     cands = _pick_candidates()
     launched = []
-    used_syms = set()
 
     with get_conn() as conn:
+        # FIX #2: Strictly forbid duplicate symbols across ALL open M1-M5 slots!
+        used_syms = {
+            r[0]
+            for r in conn.execute("SELECT symbol FROM moonshot_experiments WHERE status = 'OPEN'").fetchall()
+        }
+
         for exp in EXPERIMENTS:
             open_row = conn.execute(
                 "SELECT id FROM moonshot_experiments WHERE exp_code = ? AND status = 'OPEN' LIMIT 1",
@@ -299,12 +322,13 @@ def launch_missing_moonshots() -> List[Dict[str, Any]]:
 
             pool = cands.get(exp["picker"], [])
             pick = None
-            for p in pool:
-                if p["symbol"] not in used_syms:
+            for p in pool[:10]:
+                if p["symbol"] in used_syms:
+                    continue
+                if _confirm_15m_candle(p["symbol"], exp["direction"], eps):
                     pick = p
                     break
-            if not pick and pool:
-                pick = pool[0]
+            # If no unique confirmed candidate exists right now, WAIT instead of duplicating!
             if not pick:
                 continue
 

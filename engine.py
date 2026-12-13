@@ -266,7 +266,7 @@ def generate_signal(
             "status": "SKIPPED",
         }
 
-    # 0b. Volatility sanity check
+    # 0b. Volatility sanity check (also block extreme parabolic 15m traps like ATUSDT +267% where ATR > 5.5%)
     atr_pct = (atr / close) * 100.0 if close > 0 else 0.0
     if atr_pct < 0.15:
         return {
@@ -275,7 +275,18 @@ def generate_signal(
             "tp_price": None,
             "sl_price": None,
             "confidence": 15,
-            "reason": f"v3.0 Filter: volatilitas terlalu rendah (ATR {atr_pct:.2f}%), rawan habis di fee.",
+            "reason": f"v3.2 Filter: volatilitas terlalu rendah (ATR {atr_pct:.2f}%), rawan habis di fee.",
+            "status": "SKIPPED",
+        }
+    chg_24h = float(pair_cfg.get("change_24h_pct") or 0.0)
+    if timeframe == "15m" and (atr_pct > 5.5 or chg_24h > 100.0):
+        return {
+            "signal": "WAIT",
+            "entry_price": close,
+            "tp_price": None,
+            "sl_price": None,
+            "confidence": 15,
+            "reason": f"v3.2 Anti-Parabolic Filter: 15m terlalu ekstrem (ATR {atr_pct:.2f}%, Chg24j {chg_24h:+.1f}%), rawan banting SL besar.",
             "status": "SKIPPED",
         }
 

@@ -31,6 +31,7 @@ jobs:
           python engine.py evaluate
           python learner.py
           python moonshot.py
+          python real_mode_sim.py
 
       - name: Generate daily & weekly reports
         run: |

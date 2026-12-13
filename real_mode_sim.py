@@ -309,8 +309,8 @@ def _try_open_aman(cfg: Dict[str, Any], aman_bal: float, active_symbols: set) ->
         t1h = m1h["trend"]
         rsi_1h = m1h["rsi"]
         rsi_15 = m15["rsi"]
-        vol_1h = m1h["volume_ratio"]
-        atr_pct = (m1h["atr"] / max(m1h["close"], 1e-9)) * 100.0
+        vol_1h = m1h["vol_ratio"]
+        atr_pct = (m1h["atr"] / max(m1h["candle"]["close"], 1e-9)) * 100.0
 
         if atr_pct > 4.5 or atr_pct < 0.35:
             continue
@@ -320,23 +320,23 @@ def _try_open_aman(cfg: Dict[str, Any], aman_bal: float, active_symbols: set) ->
         reason = ""
 
         # Strict A+ BUY: 4h BULL + 1h BULL + pullback RSI + green 15m momentum + vol >= 1.15x
-        if macro == "BULLISH" and t1h == "BULLISH" and 38.0 <= rsi_1h <= 62.0 and vol_1h >= 1.15 and m15["close"] > m15["open"]:
+        if macro == "BULLISH" and t1h == "BULLISH" and 38.0 <= rsi_1h <= 62.0 and vol_1h >= 1.15 and m15["candle"]["close"] > m15["candle"]["open"]:
             direction = "BUY"
             score = 80.0 + min(vol_1h * 5.0, 15.0) + (5.0 if pair["risk_tier"] == "LOW_RISK" else 0.0)
             reason = f"A+ AMAN Spot BUY | 4h=1h BULL | RSI1h={rsi_1h:.1f} | Vol={vol_1h:.2f}x | ATR={atr_pct:.2f}%"
         # Strict A+ Mean-Reversion Spot BUY on Low Risk oversold bounce (if BTC/ETH/SOL/etc. bounces cleanly)
-        elif pair["risk_tier"] == "LOW_RISK" and rsi_1h <= 34.0 and rsi_15 >= 32.0 and m15["close"] > m15["open"] and m15["volume_ratio"] >= 1.35:
+        elif pair["risk_tier"] == "LOW_RISK" and rsi_1h <= 34.0 and rsi_15 >= 32.0 and m15["candle"]["close"] > m15["candle"]["open"] and m15["vol_ratio"] >= 1.35:
             direction = "BUY"
-            score = 76.0 + min(m15["volume_ratio"] * 4.0, 12.0)
-            reason = f"A+ AMAN Oversold Bounce Spot BUY | Low-Risk RSI1h={rsi_1h:.1f} | Vol15m={m15['volume_ratio']:.2f}x"
+            score = 76.0 + min(m15["vol_ratio"] * 4.0, 12.0)
+            reason = f"A+ AMAN Oversold Bounce Spot BUY | Low-Risk RSI1h={rsi_1h:.1f} | Vol15m={m15['vol_ratio']:.2f}x"
         # Strict A+ Trend-Following SELL (1x hedge/short) ONLY when 4h BEAR + 1h BEAR + pullback RSI 42-60 + red 15m
-        elif macro == "BEARISH" and t1h == "BEARISH" and 42.0 <= rsi_1h <= 60.0 and vol_1h >= 1.25 and m15["close"] < m15["open"]:
+        elif macro == "BEARISH" and t1h == "BEARISH" and 42.0 <= rsi_1h <= 60.0 and vol_1h >= 1.25 and m15["candle"]["close"] < m15["candle"]["open"]:
             direction = "SELL"
             score = 78.0 + min(vol_1h * 5.0, 15.0) + (5.0 if pair["risk_tier"] == "LOW_RISK" else 0.0)
             reason = f"A+ AMAN 1x Trend SELL | 4h=1h BEAR | RSI1h={rsi_1h:.1f} | Vol={vol_1h:.2f}x | ATR={atr_pct:.2f}%"
 
         if direction:
-            entry = m15["close"]
+            entry = m15["candle"]["close"]
             atr = m1h["atr"]
             if direction == "BUY":
                 tp = entry + atr * 2.0
@@ -458,8 +458,8 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
                 continue
             m15 = analyze_candles(c15)
             # Confirm red 15m candle & RSI <= 70 (exhaustion confirmed)
-            if m15["close"] < m15["open"] and m15["rsi"] <= 70.0 and m15["volume_ratio"] >= 1.1:
-                entry = m15["close"]
+            if m15["candle"]["close"] < m15["candle"]["open"] and m15["rsi"] <= 70.0 and m15["vol_ratio"] >= 1.1:
+                entry = m15["candle"]["close"]
                 chosen = {
                     "setup": "NEKAT_N1_SHORT_OVERPUMP_5X",
                     "symbol": c["symbol"],
@@ -484,8 +484,8 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
                     continue
                 m15 = analyze_candles(c15)
                 # Confirm green 15m candle + volume surge >= 1.5x + RSI not overheated (50-72)
-                if m15["close"] > m15["open"] and 50.0 <= m15["rsi"] <= 72.0 and m15["volume_ratio"] >= 1.5:
-                    entry = m15["close"]
+                if m15["candle"]["close"] > m15["candle"]["open"] and 50.0 <= m15["rsi"] <= 72.0 and m15["vol_ratio"] >= 1.5:
+                    entry = m15["candle"]["close"]
                     chosen = {
                         "setup": "NEKAT_N2_PREBREAKOUT_5X",
                         "symbol": c["symbol"],
@@ -495,7 +495,7 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
                         "tp": entry * 1.15,   # +15% spot = +75% ROI margin
                         "sl": entry * 0.95,   # -5% spot = -25% ROI margin
                         "entry_ms": m15["candle"]["open_time"],
-                        "reason": f"N2 Pre-Breakout 5x | Chg24h {c['chg']:+.1f}% | Pos {c['pos']*100:.0f}% | Vol15m={m15['volume_ratio']:.2f}x | RSI15m={m15['rsi']:.1f}",
+                        "reason": f"N2 Pre-Breakout 5x | Chg24h {c['chg']:+.1f}% | Pos {c['pos']*100:.0f}% | Vol15m={m15['vol_ratio']:.2f}x | RSI15m={m15['rsi']:.1f}",
                     }
                     break
             except Exception:

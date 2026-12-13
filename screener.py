@@ -1,14 +1,24 @@
 import json
 import math
+import sqlite3
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Tuple
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
 
 WIB = timezone(timedelta(hours=7))
+BASE_DIR = Path(__file__).resolve().parent
+DB_PATH = BASE_DIR / "trading_log.db"
 
 TICKER_ENDPOINTS = [
     "https://data-api.binance.vision/api/v3/ticker/24hr",
     "https://api.binance.com/api/v3/ticker/24hr",
+]
+
+KLINE_ENDPOINTS = [
+    "https://data-api.binance.vision/api/v3/klines",
+    "https://api.binance.com/api/v3/klines",
 ]
 
 EXCLUDED_BASES = {
@@ -31,7 +41,7 @@ def fetch_24h_tickers() -> List[Dict[str, Any]]:
     for url in TICKER_ENDPOINTS:
         req = urllib.request.Request(
             url,
-            headers={"User-Agent": "crypto-paper-trader-screener/2.0"},
+            headers={"User-Agent": "crypto-paper-trader-screener/2.1"},
         )
         try:
             with urllib.request.urlopen(req, timeout=20) as resp:
@@ -40,6 +50,71 @@ def fetch_24h_tickers() -> List[Dict[str, Any]]:
             last_err = exc
             continue
     raise RuntimeError(f"Failed to fetch 24h tickers: {last_err}")
+
+
+def _load_pump_dna() -> Dict[str, int]:
+    """Load 1-year frequent-pumper counts from pump_bank_1y (if DB exists)."""
+    if not DB_PATH.exists():
+        return {}
+    try:
+        conn = sqlite3.connect(str(DB_PATH))
+        rows = conn.execute(
+            "SELECT symbol, COUNT(*) FROM pump_bank_1y GROUP BY symbol HAVING COUNT(*) >= 5"
+        ).fetchall()
+        conn.close()
+        return {str(sym): int(cnt) for sym, cnt in rows}
+    except Exception:
+        return {}
+
+
+def _calc_rsi_14(closes: List[float]) -> float:
+    if len(closes) < 15:
+        return 50.0
+    gains = []
+    losses = []
+    for i in range(1, len(closes)):
+        diff = closes[i] - closes[i - 1]
+        gains.append(max(diff, 0.0))
+        losses.append(max(-diff, 0.0))
+    avg_gain = sum(gains[-14:]) / 14.0
+    avg_loss = sum(losses[-14:]) / 14.0
+    if avg_loss == 0:
+        return 100.0
+    rs = avg_gain / avg_loss
+    return 100.0 - (100.0 / (1.0 + rs))
+
+
+def _fetch_1d_volume_radar(symbol: str) -> Optional[Dict[str, float]]:
+    """Check T-1 / current 1d volume spike vs 20d avg + 1d RSI (based on 267-pump 1y study)."""
+    query = urllib.parse.urlencode({"symbol": symbol, "interval": "1d", "limit": 23})
+    for base_url in KLINE_ENDPOINTS:
+        req = urllib.request.Request(
+            f"{base_url}?{query}",
+            headers={"User-Agent": "crypto-paper-trader-screener/2.1"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                raw = json.loads(resp.read().decode("utf-8"))
+            if len(raw) < 10:
+                return None
+            closes = [float(c[4]) for c in raw]
+            vols = [float(c[7]) for c in raw]  # quote asset volume (USDT)
+            baseline = vols[:-2] if len(vols) > 5 else vols[:-1]
+            avg_vol = sum(baseline) / max(len(baseline), 1)
+            if avg_vol <= 0:
+                return None
+            vol_t1 = vols[-2] / avg_vol
+            vol_now = vols[-1] / avg_vol
+            vol_spike = max(vol_t1, vol_now)
+            rsi_1d = _calc_rsi_14(closes[:-1] if len(closes) > 15 else closes)
+            return {
+                "vol_spike": round(vol_spike, 2),
+                "vol_t1": round(vol_t1, 2),
+                "rsi_1d": round(rsi_1d, 1),
+            }
+        except Exception:
+            continue
+    return None
 
 
 def _make_pair_cfg(
@@ -141,12 +216,12 @@ def select_daily_pairs(
                 }
             )
         elif base not in LOW_RISK_UNIVERSE and quote_vol >= 8_000_000:
-            # Bucket 2A: Pre-Breakout Hunter (early accumulation: +1.5% to +20%, pressing near 24h high >= 70%)
-            if 1.5 <= change_pct <= 20.0 and pos_in_range >= 0.70:
+            # Bucket 2A: Pre-Breakout & T-1 Volume Spike Radar (-2% to +20%, building pressure >= 55% of 24h range)
+            if -2.0 <= change_pct <= 20.0 and pos_in_range >= 0.55:
                 pb_score = (
                     math.log10(max(quote_vol, 1.0)) * 10.0
-                    + pos_in_range * 40.0
-                    + min(change_pct, 18.0) * 2.0
+                    + pos_in_range * 35.0
+                    + max(change_pct, 0.0) * 1.5
                 )
                 prebreakout_candidates.append(
                     {
@@ -156,17 +231,20 @@ def select_daily_pairs(
                         "quote_vol": quote_vol,
                         "change_pct": change_pct,
                         "range_pct": range_pct,
+                        "pos_in_range": pos_in_range,
                         "sub": "PRE_BREAKOUT",
                         "note": f"[PRE-BREAKOUT] PosHigh {pos_in_range*100:.0f}% | Vol ${quote_vol/1e6:.1f}M | Chg {change_pct:+.2f}%",
                     }
                 )
 
-            # Bucket 2B: Top 24h Gainers / Momentum Movers (existing rule)
+            # Bucket 2B: Top 24h Gainers / Momentum Movers (penalize exhausted >+80% parabolics)
             if change_pct >= 5.0 or (range_pct >= 12.0 and quote_vol >= 10_000_000):
+                parabolic_penalty = -40.0 if change_pct > 80.0 else 0.0
                 mom_score = (
                     math.log10(max(quote_vol, 1.0)) * 8.0
-                    + max(change_pct, 0.0) * 2.5
+                    + min(max(change_pct, 0.0), 60.0) * 2.5
                     + min(range_pct, 45.0) * 1.2
+                    + parabolic_penalty
                 )
                 momentum_candidates.append(
                     {
@@ -184,6 +262,36 @@ def select_daily_pairs(
     low_candidates.sort(key=lambda x: x["score"], reverse=True)
     prebreakout_candidates.sort(key=lambda x: x["score"], reverse=True)
     momentum_candidates.sort(key=lambda x: x["score"], reverse=True)
+
+    # Enrich top 20 Pre-Breakout candidates with 1d T-1 Volume Spike Radar + Pump Bank DNA
+    pump_dna = _load_pump_dna()
+    for c in prebreakout_candidates[:20]:
+        radar = _fetch_1d_volume_radar(c["symbol"])
+        dna_cnt = pump_dna.get(c["symbol"], 0)
+        if dna_cnt >= 5:
+            c["score"] += 12.0
+        if radar:
+            vs = radar["vol_spike"]
+            rsi_1d = radar["rsi_1d"]
+            c["vol_spike_1d"] = vs
+            c["rsi_1d"] = rsi_1d
+            if vs >= 3.0:
+                c["score"] += 45.0
+                c["sub"] = "PRE_BREAKOUT_VOL3X"
+            elif vs >= 2.2:
+                c["score"] += 22.0
+            if 42.0 <= rsi_1d <= 65.0:
+                c["score"] += 15.0
+            dna_tag = f" | DNA {dna_cnt}x/1y" if dna_cnt >= 5 else ""
+            if vs >= 2.2:
+                c["note"] = (
+                    f"[RADAR PRA-LEDAKAN Vol {vs:.1f}x | RSI1d {rsi_1d:.0f}{dna_tag}] "
+                    f"PosHigh {c['pos_in_range']*100:.0f}% | Chg {c['change_pct']:+.2f}%"
+                )
+            elif dna_cnt >= 5:
+                c["note"] += f" | DNA {dna_cnt}x/1y"
+
+    prebreakout_candidates.sort(key=lambda x: x["score"], reverse=True)
 
     picked_low = low_candidates[:n_low]
     picked_high: List[Dict[str, Any]] = []

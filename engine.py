@@ -612,7 +612,7 @@ def get_or_refresh_intel(cfg: Dict[str, Any], max_age_minutes: int = 45) -> Dict
     return intel
 
 
-def scan_market(cfg: Dict[str, Any], catchup_15m: int = 24, catchup_1h: int = 12) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+def scan_market(cfg: Dict[str, Any], catchup_15m: int = 72, catchup_1h: int = 18) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     endpoints = cfg["binance_endpoints"]
     new_records = []
     ts_now = now_wib().isoformat(timespec="seconds")
@@ -627,10 +627,10 @@ def scan_market(cfg: Dict[str, Any], catchup_15m: int = 24, catchup_1h: int = 12
         risk_tier = pair["risk_tier"]
         c_intel = coin_sent_map.get(symbol, {})
 
-        # Fetch 4h (for EMA200 macro filter), 1h, and 15m with enough history for deep catchup
+        # Fetch 4h (for EMA200 macro filter), 1h, and 15m with enough history for 18h deep catchup
         candles_4h = fetch_klines(symbol, "4h", endpoints, limit=230)
         candles_1h = fetch_klines(symbol, "1h", endpoints, limit=160)
-        candles_15m = fetch_klines(symbol, "15m", endpoints, limit=160)
+        candles_15m = fetch_klines(symbol, "15m", endpoints, limit=180)
 
         closed_4h = candles_4h[:-1] if len(candles_4h) > 2 else candles_4h
         closed_1h = candles_1h[:-1] if len(candles_1h) > 2 else candles_1h

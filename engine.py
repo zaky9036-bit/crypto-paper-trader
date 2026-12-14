@@ -362,11 +362,12 @@ def generate_signal(
     buy_adj = int(lp.get("buy_threshold_adj", 0))
     sell_adj = int(lp.get("sell_threshold_adj", 0))
 
-    # Hard Macro, Strict Alignment (NO 1h SIDEWAYS!) & Pullback Gates (v3.1)
+    # Hard Macro, Strict Alignment (NO 1h SIDEWAYS!), Pullback & v3.3 Anti-Parabolic BUY Gate (block BUY if Chg24h > +35%)
     buy_allowed = (
         trend_4h == "BULLISH"
         and trend_1h == "BULLISH"
         and not (timeframe == "15m" and macro_bias == "BEARISH")
+        and chg_24h <= 35.0
         and in_buy_pullback
         and (38 <= rsi <= 58)
         and vol_ratio >= min_vol

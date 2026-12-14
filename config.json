@@ -19,10 +19,10 @@
       "tp_atr_mult": 2.1,
       "max_candles_15m": 16,
       "max_candles_1h": 16,
-      "screener_note": "Vol 24h $771.9M | Chg -0.73% | Range 2.8%",
-      "quote_volume_24h": 771854872.0,
-      "change_24h_pct": -0.73,
-      "range_24h_pct": 2.83
+      "screener_note": "Vol 24h $901.7M | Chg -1.58% | Range 3.6%",
+      "quote_volume_24h": 901726863.0,
+      "change_24h_pct": -1.58,
+      "range_24h_pct": 3.57
     },
     {
       "symbol": "ETHUSDT",
@@ -39,10 +39,44 @@
       "tp_atr_mult": 2.1,
       "max_candles_15m": 16,
       "max_candles_1h": 16,
-      "screener_note": "Vol 24h $310.6M | Chg +0.10% | Range 3.2%",
-      "quote_volume_24h": 310566780.0,
-      "change_24h_pct": 0.1,
-      "range_24h_pct": 3.16
+      "screener_note": "Vol 24h $395.7M | Chg -1.27% | Range 3.7%",
+      "quote_volume_24h": 395670314.0,
+      "change_24h_pct": -1.27,
+      "range_24h_pct": 3.71
+    },
+    {
+      "symbol": "NEARUSDT",
+      "label": "NEAR/USDT",
+      "keywords": [
+        "near"
+      ],
+      "risk_tier": "LOW_RISK",
+      "sub_strategy": "LOW_RISK",
+      "sl_atr_mult": 1.4,
+      "tp_atr_mult": 2.1,
+      "max_candles_15m": 16,
+      "max_candles_1h": 16,
+      "screener_note": "Vol 24h $29.3M | Chg -2.48% | Range 6.6%",
+      "quote_volume_24h": 29339577.0,
+      "change_24h_pct": -2.48,
+      "range_24h_pct": 6.56
+    },
+    {
+      "symbol": "XRPUSDT",
+      "label": "XRP/USDT",
+      "keywords": [
+        "xrp"
+      ],
+      "risk_tier": "LOW_RISK",
+      "sub_strategy": "LOW_RISK",
+      "sl_atr_mult": 1.4,
+      "tp_atr_mult": 2.1,
+      "max_candles_15m": 16,
+      "max_candles_1h": 16,
+      "screener_note": "Vol 24h $61.9M | Chg -1.91% | Range 4.2%",
+      "quote_volume_24h": 61918104.0,
+      "change_24h_pct": -1.91,
+      "range_24h_pct": 4.21
     },
     {
       "symbol": "SOLUSDT",
@@ -57,50 +91,16 @@
       "tp_atr_mult": 2.1,
       "max_candles_15m": 16,
       "max_candles_1h": 16,
-      "screener_note": "Vol 24h $121.3M | Chg -0.80% | Range 3.3%",
-      "quote_volume_24h": 121267673.0,
-      "change_24h_pct": -0.8,
-      "range_24h_pct": 3.29
+      "screener_note": "Vol 24h $140.5M | Chg -0.38% | Range 2.9%",
+      "quote_volume_24h": 140507357.0,
+      "change_24h_pct": -0.38,
+      "range_24h_pct": 2.95
     },
     {
-      "symbol": "NEARUSDT",
-      "label": "NEAR/USDT",
+      "symbol": "MONUSDT",
+      "label": "MON/USDT",
       "keywords": [
-        "near"
-      ],
-      "risk_tier": "LOW_RISK",
-      "sub_strategy": "LOW_RISK",
-      "sl_atr_mult": 1.4,
-      "tp_atr_mult": 2.1,
-      "max_candles_15m": 16,
-      "max_candles_1h": 16,
-      "screener_note": "Vol 24h $25.1M | Chg -1.81% | Range 3.4%",
-      "quote_volume_24h": 25121300.0,
-      "change_24h_pct": -1.81,
-      "range_24h_pct": 3.45
-    },
-    {
-      "symbol": "XRPUSDT",
-      "label": "XRP/USDT",
-      "keywords": [
-        "xrp"
-      ],
-      "risk_tier": "LOW_RISK",
-      "sub_strategy": "LOW_RISK",
-      "sl_atr_mult": 1.4,
-      "tp_atr_mult": 2.1,
-      "max_candles_15m": 16,
-      "max_candles_1h": 16,
-      "screener_note": "Vol 24h $40.1M | Chg -0.47% | Range 2.7%",
-      "quote_volume_24h": 40099013.0,
-      "change_24h_pct": -0.47,
-      "range_24h_pct": 2.66
-    },
-    {
-      "symbol": "UUSDT",
-      "label": "U/USDT",
-      "keywords": [
-        "u"
+        "mon"
       ],
       "risk_tier": "HIGH_RISK",
       "sub_strategy": "PRE_BREAKOUT",
@@ -108,10 +108,10 @@
       "tp_atr_mult": 2.7,
       "max_candles_15m": 16,
       "max_candles_1h": 16,
-      "screener_note": "[PRE-BREAKOUT] PosHigh 100% | Vol $15.8M | Chg +0.02%",
-      "quote_volume_24h": 15804413.0,
-      "change_24h_pct": 0.02,
-      "range_24h_pct": 0.03
+      "screener_note": "[PRE-BREAKOUT] PosHigh 75% | Vol $8.8M | Chg +12.75%",
+      "quote_volume_24h": 8767722.0,
+      "change_24h_pct": 12.75,
+      "range_24h_pct": 17.67
     },
     {
       "symbol": "HYPEUSDT",
@@ -125,16 +125,16 @@
       "tp_atr_mult": 2.7,
       "max_candles_15m": 16,
       "max_candles_1h": 16,
-      "screener_note": "[PRE-BREAKOUT] PosHigh 59% | Vol $46.5M | Chg +2.08%",
-      "quote_volume_24h": 46545480.0,
-      "change_24h_pct": 2.08,
-      "range_24h_pct": 5.45
+      "screener_note": "[PRE-BREAKOUT] PosHigh 73% | Vol $57.4M | Chg +2.64%",
+      "quote_volume_24h": 57363438.0,
+      "change_24h_pct": 2.64,
+      "range_24h_pct": 5.26
     },
     {
-      "symbol": "PEPEUSDT",
-      "label": "PEPE/USDT",
+      "symbol": "SOXSBUSDT",
+      "label": "SOXSB/USDT",
       "keywords": [
-        "pepe"
+        "soxsb"
       ],
       "risk_tier": "HIGH_RISK",
       "sub_strategy": "PRE_BREAKOUT",
@@ -142,16 +142,16 @@
       "tp_atr_mult": 2.7,
       "max_candles_15m": 16,
       "max_candles_1h": 16,
-      "screener_note": "[PRE-BREAKOUT] PosHigh 78% | Vol $18.6M | Chg +0.00%",
-      "quote_volume_24h": 18594817.0,
-      "change_24h_pct": 0.0,
-      "range_24h_pct": 5.13
+      "screener_note": "[PRE-BREAKOUT] PosHigh 86% | Vol $13.0M | Chg +3.84%",
+      "quote_volume_24h": 13036432.0,
+      "change_24h_pct": 3.84,
+      "range_24h_pct": 10.99
     },
     {
-      "symbol": "INITUSDT",
-      "label": "INIT/USDT",
+      "symbol": "MIRAUSDT",
+      "label": "MIRA/USDT",
       "keywords": [
-        "init"
+        "mira"
       ],
       "risk_tier": "HIGH_RISK",
       "sub_strategy": "TOP_24H_MOVER",
@@ -159,10 +159,10 @@
       "tp_atr_mult": 2.7,
       "max_candles_15m": 16,
       "max_candles_1h": 16,
-      "screener_note": "[TOP 24H] Vol $17.1M | Chg +47.60% | Range 62.4%",
-      "quote_volume_24h": 17099909.0,
-      "change_24h_pct": 47.6,
-      "range_24h_pct": 62.41
+      "screener_note": "[TOP 24H] Vol $16.9M | Chg +55.16% | Range 121.3%",
+      "quote_volume_24h": 16859967.0,
+      "change_24h_pct": 55.16,
+      "range_24h_pct": 121.34
     },
     {
       "symbol": "EDENUSDT",
@@ -176,10 +176,10 @@
       "tp_atr_mult": 2.7,
       "max_candles_15m": 16,
       "max_candles_1h": 16,
-      "screener_note": "[TOP 24H] Vol $32.7M | Chg +31.33% | Range 79.1%",
-      "quote_volume_24h": 32664321.0,
-      "change_24h_pct": 31.33,
-      "range_24h_pct": 79.12
+      "screener_note": "[TOP 24H] Vol $41.6M | Chg +27.20% | Range 49.4%",
+      "quote_volume_24h": 41591906.0,
+      "change_24h_pct": 27.2,
+      "range_24h_pct": 49.41
     }
   ],
   "timeframes": [
@@ -190,5 +190,5 @@
     "https://data-api.binance.vision/api/v3/klines",
     "https://api.binance.com/api/v3/klines"
   ],
-  "watchlist_date_wib": "2026-12-14"
+  "watchlist_date_wib": "2026-12-15"
 }

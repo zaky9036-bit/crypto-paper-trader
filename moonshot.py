@@ -60,6 +60,16 @@ EXPERIMENTS = [
         "target_roi_pct": 1000.0,
         "picker": "PRE_BREAKOUT",
     },
+    {
+        "code": "M6_CONTRARIAN_ANTI_RULES",
+        "title": "Uji Kebalikan Aturan 10x (Kejar >+35% / Tangkap Pisau Jatuh / RSI>72)",
+        "direction": "BUY",
+        "leverage": 10.0,
+        "spot_tp_pct": 30.0,
+        "spot_sl_pct": 9.0,
+        "target_roi_pct": 300.0,
+        "picker": "CONTRARIAN_ANTI_RULE",
+    },
 ]
 
 
@@ -103,6 +113,7 @@ def _pick_candidates() -> Dict[str, List[Dict[str, Any]]]:
     explosive = []
     prebreak = []
     overpump = []
+    contrarian = []
 
     for t in tickers:
         sym = t.get("symbol", "")
@@ -137,9 +148,33 @@ def _pick_candidates() -> Dict[str, List[Dict[str, Any]]]:
         if chg >= 30.0 and pos <= 0.85:
             overpump.append({"symbol": sym, "price": last_p, "chg": chg, "vol_m": qvol / 1e6, "score": chg * 2 + (1 - pos) * 50})
 
+        # M6 Contrarian Anti-Rules: deliberately break our main rules to stress-test if hidden profit edge exists!
+        # Mode A: Chase Parabolic BUY (> +35% 24h gain — breaks v3.3 Anti-Parabolic rule)
+        if chg >= 35.0 and pos >= 0.70 and qvol >= 10_000_000:
+            contrarian.append({
+                "symbol": sym, "price": last_p, "chg": chg, "vol_m": qvol / 1e6,
+                "score": chg * 2.5 + pos * 40,
+                "rule_broken": "ANTI_PARABOLIC_BUY (>+35%)",
+            })
+        # Mode B: Catch Falling Knife BUY (<= -12% 24h crash — breaks 4h/1h trend alignment rule)
+        elif chg <= -12.0 and pos <= 0.30 and qvol >= 10_000_000:
+            contrarian.append({
+                "symbol": sym, "price": last_p, "chg": chg, "vol_m": qvol / 1e6,
+                "score": abs(chg) * 2.2 + (1.0 - pos) * 35,
+                "rule_broken": "FALLING_KNIFE_BUY (<-12%)",
+            })
+        # Mode C: Chase Overbought High (+18%..+34% near 24h top >= 88% — breaks Pullback EMA21 rule)
+        elif 18.0 <= chg < 35.0 and pos >= 0.88 and qvol >= 10_000_000:
+            contrarian.append({
+                "symbol": sym, "price": last_p, "chg": chg, "vol_m": qvol / 1e6,
+                "score": chg * 1.8 + pos * 30,
+                "rule_broken": "OVERBOUGHT_TOP_CHASE (>=88% high)",
+            })
+
     explosive.sort(key=lambda x: x["score"], reverse=True)
     prebreak.sort(key=lambda x: x["score"], reverse=True)
     overpump.sort(key=lambda x: x["score"], reverse=True)
+    contrarian.sort(key=lambda x: x["score"], reverse=True)
 
     # Fallback if a bucket is empty
     if not overpump and explosive:
@@ -153,6 +188,7 @@ def _pick_candidates() -> Dict[str, List[Dict[str, Any]]]:
         "EXPLOSIVE_UP": explosive,
         "PRE_BREAKOUT": prebreak,
         "OVERPUMP_SHORT": overpump,
+        "CONTRARIAN_ANTI_RULE": contrarian,
     }
 
 
@@ -322,10 +358,11 @@ def launch_missing_moonshots() -> List[Dict[str, Any]]:
 
             pool = cands.get(exp["picker"], [])
             pick = None
+            is_contrarian = exp["picker"] == "CONTRARIAN_ANTI_RULE"
             for p in pool[:10]:
                 if p["symbol"] in used_syms:
                     continue
-                if _confirm_15m_candle(p["symbol"], exp["direction"], eps):
+                if is_contrarian or _confirm_15m_candle(p["symbol"], exp["direction"], eps):
                     pick = p
                     break
             # If no unique confirmed candidate exists right now, WAIT instead of duplicating!
@@ -347,7 +384,11 @@ def launch_missing_moonshots() -> List[Dict[str, Any]]:
             ).fetchone()[0]
 
             now = now_wib()
-            note = f"Dipilih otomatis ({exp['picker']}): Chg 24j {pick['chg']:+.1f}%, Vol ${pick['vol_m']:.1f}M"
+            if is_contrarian:
+                rb = pick.get("rule_broken", "ANTI_RULE")
+                note = f"[ANTI-RULE: {rb}] Uji kebalikan aturan: Chg 24j {pick['chg']:+.1f}%, Vol ${pick['vol_m']:.1f}M"
+            else:
+                note = f"Dipilih otomatis ({exp['picker']}): Chg 24j {pick['chg']:+.1f}%, Vol ${pick['vol_m']:.1f}M"
             conn.execute(
                 """
                 INSERT INTO moonshot_experiments (

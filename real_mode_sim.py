@@ -115,6 +115,27 @@ def _momentum_still_alive(closes: List[float], direction: str) -> bool:
     return last_c < ema21 and ema9 < ema21 and rsi <= 52.0
 
 
+def _progressive_trail_params(peak_roi: float) -> Tuple[float, float, float]:
+    """
+    Progressive Tightening Trailing Stop (User Rule):
+      - peak >= 200%: max giveback 1%  -> keep 99% of peak (hard floor 98%)
+      - peak >= 150%: max giveback 5%  -> keep 95% of peak (hard floor 92%)
+      - peak >= 100%: max giveback 10% -> keep 90% of peak (hard floor 85%)
+      - peak >=  70%: max giveback 20% -> keep 80% of peak (hard floor 72%)
+      - peak <   70%: max giveback 50% -> keep 50% of peak (hard floor 35% if EMA/RSI still alive)
+    Returns (giveback_pct, soft_keep_ratio, hard_floor_ratio).
+    """
+    if peak_roi >= 200.0:
+        return 1.0, 0.99, 0.98
+    if peak_roi >= 150.0:
+        return 5.0, 0.95, 0.92
+    if peak_roi >= 100.0:
+        return 10.0, 0.90, 0.85
+    if peak_roi >= 70.0:
+        return 20.0, 0.80, 0.72
+    return 50.0, 0.50, 0.35
+
+
 def _evaluate_open_real_trades(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
     endpoints = cfg["binance_endpoints"]
     now_ms = int(now_wib().timestamp() * 1000)
@@ -197,29 +218,28 @@ def _evaluate_open_real_trades(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
             if best_move_pct > peak_roi:
                 peak_roi = best_move_pct
 
-            # 4. Dynamic 50% Profit-Retention Trailing + Live Chart Continuation Analysis
+            # 4. Progressive Tightening Trailing + Live Chart Continuation Analysis
             #    - AMAN activates at peak >= +1.8%; NEKAT activates at peak >= +20.0%
-            #    - Above 50% of peak profit: let it run!
-            #    - At/below 50% of peak profit: inspect 15m EMA9/EMA21/RSI14:
-            #        * If momentum STILL ALIVE -> hold for continuation, set emergency hard floor at 35% of peak
-            #        * If momentum BROKEN -> cut immediately at 50% profit retention!
+            #    - Giveback tightens as profit climbs: <70% -> 50% | >=70% -> 20% | >=100% -> 10% | >=150% -> 5% | >=200% -> 1%
             trail_trigger = 1.8 if bucket == "AMAN" else 20.0
             if peak_roi >= trail_trigger:
-                half_profit_roi = peak_roi * 0.50
-                emergency_roi = max(peak_roi * 0.35, 0.35 if bucket == "AMAN" else 5.0)
+                giveback_pct, keep_ratio, hard_ratio = _progressive_trail_params(peak_roi)
+                soft_floor_roi = peak_roi * keep_ratio
+                emergency_roi = max(peak_roi * hard_ratio, 0.35 if bucket == "AMAN" else 5.0)
                 emerg_move = (emergency_roi / lev) / 100.0
                 emerg_p = entry * (1.0 + emerg_move) if direction == "BUY" else entry * (1.0 - emerg_move)
                 if (direction == "BUY" and emerg_p > active_sl) or (direction == "SELL" and emerg_p < active_sl):
                     active_sl = emerg_p
 
-                if cur_roi <= half_profit_roi:
-                    if not _momentum_still_alive(closes_so_far, direction):
+                if cur_roi <= soft_floor_roi:
+                    # For >= 200% (1% giveback), lock immediately; for lower tiers, check EMA/RSI momentum first
+                    if peak_roi >= 200.0 or not _momentum_still_alive(closes_so_far, direction):
                         outcome = "TRAIL_WIN"
                         exit_price = c["close"]
                         exit_time = ms_to_wib_iso(c["close_time"])
                         exit_note = (
-                            f"Dynamic 50% Trail Cut: puncak +{peak_roi:.1f}% -> turun ke +{cur_roi:.1f}% "
-                            f"(<= batas 50% +{half_profit_roi:.1f}% & momentum EMA/RSI patah)"
+                            f"Progressive Trail Cut (risiko {giveback_pct:.0f}%): puncak +{peak_roi:.1f}% -> "
+                            f"kunci +{cur_roi:.1f}% (batas +{soft_floor_roi:.1f}%)"
                         )
                         break
 
@@ -516,7 +536,7 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
                     "direction": "SELL",
                     "leverage": 5.0,
                     "entry": entry,
-                    "tp": entry * 0.88,   # -12% spot = +60% ROI margin
+                    "tp": entry * 0.50,   # -50% spot = +250% ROI ceiling (let progressive trail ride 70/100/150/200%+!)
                     "sl": entry * 1.05,   # +5% spot = -25% ROI margin (strict SL, far from -18% liq)
                     "entry_ms": m15["candle"]["open_time"],
                     "reason": f"N1 Short Over-Pump 5x | Chg24h {c['chg']:+.1f}% | Pos {c['pos']*100:.0f}% | RSI15m={m15['rsi']:.1f} | Red candle confirmed",
@@ -542,7 +562,7 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
                         "direction": "BUY",
                         "leverage": 5.0,
                         "entry": entry,
-                        "tp": entry * 1.15,   # +15% spot = +75% ROI margin
+                        "tp": entry * 1.50,   # +50% spot = +250% ROI ceiling (let progressive trail ride 70/100/150/200%+!)
                         "sl": entry * 0.95,   # -5% spot = -25% ROI margin
                         "entry_ms": m15["candle"]["open_time"],
                         "reason": f"N2 Pre-Breakout 5x | Chg24h {c['chg']:+.1f}% | Pos {c['pos']*100:.0f}% | Vol15m={m15['vol_ratio']:.2f}x | RSI15m={m15['rsi']:.1f}",

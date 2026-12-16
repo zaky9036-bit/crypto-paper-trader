@@ -1,12 +1,12 @@
 {
-  "updated_at_wib": "2026-12-16T21:30:49+07:00",
-  "rolling_v3_trades": 31,
-  "rolling_buy_wl": "8W/5L",
-  "rolling_sell_wl": "7W/11L",
+  "updated_at_wib": "2026-12-16T22:01:05+07:00",
+  "rolling_v3_trades": 33,
+  "rolling_buy_wl": "8W/6L",
+  "rolling_sell_wl": "8W/11L",
   "min_volume_ratio": 1.5,
   "buy_threshold_adj": 0,
   "sell_threshold_adj": 0,
   "notes": [
-    "Auto-Adapt: WIN punya volume lebih tinggi (2.37x vs 2.06x) -> min_vol diset 1.5x."
+    "Auto-Adapt: WIN punya volume lebih tinggi (2.33x vs 2.10x) -> min_vol diset 1.5x."
   ]
 }

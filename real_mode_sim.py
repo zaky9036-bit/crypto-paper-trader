@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 from db import get_conn, init_db
-from engine import analyze_candles, fetch_klines, load_config, ms_to_wib_iso
+from engine import analyze_candles, calc_ema, calc_rsi, fetch_klines, load_config, ms_to_wib_iso
 from screener import EXCLUDED_BASES, LOW_RISK_UNIVERSE, fetch_24h_tickers
 
 WIB = timezone(timedelta(hours=7))
@@ -102,6 +102,19 @@ def _today_stats(bucket: str, today_str: str) -> Dict[str, Any]:
     }
 
 
+def _momentum_still_alive(closes: List[float], direction: str) -> bool:
+    """Check 15m chart structure (EMA9, EMA21, RSI14) to decide if trend still has fuel to continue."""
+    if len(closes) < 22:
+        return False
+    ema9 = calc_ema(closes, 9)[-1]
+    ema21 = calc_ema(closes, 21)[-1]
+    rsi = calc_rsi(closes, 14)
+    last_c = closes[-1]
+    if direction == "BUY":
+        return last_c > ema21 and ema9 > ema21 and rsi >= 48.0
+    return last_c < ema21 and ema9 < ema21 and rsi <= 52.0
+
+
 def _evaluate_open_real_trades(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
     endpoints = cfg["binance_endpoints"]
     now_ms = int(now_wib().timestamp() * 1000)
@@ -126,48 +139,53 @@ def _evaluate_open_real_trades(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
         bucket = tr["bucket"]
         entry_ms = int(tr["entry_time_ms"])
 
+        # Fetch 30 warmup candles before entry so EMA9/EMA21/RSI14 are accurate for live continuation checks
+        warmup_start_ms = entry_ms - 30 * 15 * 60 * 1000
         try:
-            candles = fetch_klines(sym, "15m", endpoints, limit=500, start_time_ms=entry_ms + 15 * 60 * 1000)
+            all_candles = fetch_klines(sym, "15m", endpoints, limit=550, start_time_ms=warmup_start_ms)
         except Exception:
             continue
-        closed = [c for c in candles if c["close_time"] <= now_ms]
+        warmup_closes = [c["close"] for c in all_candles if c["open_time"] <= entry_ms]
+        closed = [c for c in all_candles if c["open_time"] > entry_ms and c["close_time"] <= now_ms]
         if not closed:
             continue
 
-        # Dynamic Trailing & COT parameters
+        # Dynamic 50% Profit-Retention Trailing + Momentum Check + COT parameters
         active_sl = sl
         peak_roi = 0.0
         outcome: Optional[str] = None
         exit_price: Optional[float] = None
         exit_time: Optional[str] = None
         exit_note = ""
+        closes_so_far = list(warmup_closes)
 
         for idx, c in enumerate(closed):
+            closes_so_far.append(c["close"])
             age_hours = (c["close_time"] - entry_ms) / (3600.0 * 1000.0)
             if direction == "BUY":
                 best_move_pct = ((c["high"] - entry) / entry) * 100.0 * lev
                 worst_hit_sl = c["low"] <= active_sl
                 hit_tp = c["high"] >= tp
+                cur_roi = ((c["close"] - entry) / entry) * 100.0 * lev
             else:
                 best_move_pct = ((entry - c["low"]) / entry) * 100.0 * lev
                 worst_hit_sl = c["high"] >= active_sl
                 hit_tp = c["low"] <= tp
+                cur_roi = ((entry - c["close"]) / entry) * 100.0 * lev
 
-            # Conservative SL check first
+            # 1. Conservative Hard SL / Emergency Floor check first
             if worst_hit_sl:
                 exit_price = active_sl
                 exit_time = ms_to_wib_iso(c["close_time"])
-                if bucket == "AMAN" and active_sl != sl:
+                if active_sl != sl:
                     outcome = "TRAIL_WIN"
-                    exit_note = f"Trailing BEP aktif setelah puncak +{peak_roi:.1f}%"
-                elif bucket == "NEKAT" and active_sl != sl:
-                    outcome = "TRAIL_WIN"
-                    exit_note = f"Trailing Profit Lock aktif setelah puncak +{peak_roi:.1f}%"
+                    exit_note = f"Dynamic Trail Floor aktif setelah puncak +{peak_roi:.1f}%"
                 else:
                     outcome = "LOSS"
                     exit_note = f"Kena SL disiplin ({active_sl:.6g})"
                 break
 
+            # 2. Full TP check
             if hit_tp:
                 outcome = "WIN"
                 exit_price = tp
@@ -175,51 +193,54 @@ def _evaluate_open_real_trades(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
                 exit_note = f"Tembus Target TP ({tp:.6g}) dalam {age_hours:.1f} jam"
                 break
 
-            # Update trailing stop after candle closes safely
+            # 3. Update peak ROI
             if best_move_pct > peak_roi:
                 peak_roi = best_move_pct
 
-            if bucket == "AMAN":
-                # Spot 1x: move SL to BEP (+0.35%) once price reaches +1.8%
-                if peak_roi >= 1.8:
-                    bep_p = entry * 1.0035 if direction == "BUY" else entry * 0.9965
-                    if (direction == "BUY" and bep_p > active_sl) or (direction == "SELL" and bep_p < active_sl):
-                        active_sl = bep_p
-                # Soft COT for AMAN: if > 36h and profit >= +1.2%, secure progress
-                if age_hours >= 36.0:
-                    cur_close = c["close"]
-                    cur_roi = (((cur_close - entry) / entry) if direction == "BUY" else ((entry - cur_close) / entry)) * 100.0 * lev
-                    if cur_roi >= 1.2:
-                        outcome = "COT_WIN"
-                        exit_price = cur_close
-                        exit_time = ms_to_wib_iso(c["close_time"])
-                        exit_note = f"COT 36j amankan profit (+{cur_roi:.2f}%)"
-                        break
-            else:
-                # NEKAT 5x: Lock +10% at +25% peak; Lock +30% at +50% peak
-                if peak_roi >= 50.0:
-                    lock_move = (30.0 / lev) / 100.0
-                    lock_p = entry * (1.0 + lock_move) if direction == "BUY" else entry * (1.0 - lock_move)
-                    if (direction == "BUY" and lock_p > active_sl) or (direction == "SELL" and lock_p < active_sl):
-                        active_sl = lock_p
-                elif peak_roi >= 25.0:
-                    lock_move = (10.0 / lev) / 100.0
-                    lock_p = entry * (1.0 + lock_move) if direction == "BUY" else entry * (1.0 - lock_move)
-                    if (direction == "BUY" and lock_p > active_sl) or (direction == "SELL" and lock_p < active_sl):
-                        active_sl = lock_p
+            # 4. Dynamic 50% Profit-Retention Trailing + Live Chart Continuation Analysis
+            #    - AMAN activates at peak >= +1.8%; NEKAT activates at peak >= +20.0%
+            #    - Above 50% of peak profit: let it run!
+            #    - At/below 50% of peak profit: inspect 15m EMA9/EMA21/RSI14:
+            #        * If momentum STILL ALIVE -> hold for continuation, set emergency hard floor at 35% of peak
+            #        * If momentum BROKEN -> cut immediately at 50% profit retention!
+            trail_trigger = 1.8 if bucket == "AMAN" else 20.0
+            if peak_roi >= trail_trigger:
+                half_profit_roi = peak_roi * 0.50
+                emergency_roi = max(peak_roi * 0.35, 0.35 if bucket == "AMAN" else 5.0)
+                emerg_move = (emergency_roi / lev) / 100.0
+                emerg_p = entry * (1.0 + emerg_move) if direction == "BUY" else entry * (1.0 - emerg_move)
+                if (direction == "BUY" and emerg_p > active_sl) or (direction == "SELL" and emerg_p < active_sl):
+                    active_sl = emerg_p
 
-                # Smart COT for NEKAT 5x: 6h lock >= +12%, 12h hard exit
-                cur_close = c["close"]
-                cur_roi = (((cur_close - entry) / entry) if direction == "BUY" else ((entry - cur_close) / entry)) * 100.0 * lev
-                if age_hours >= 6.0 and cur_roi >= 12.0:
+                if cur_roi <= half_profit_roi:
+                    if not _momentum_still_alive(closes_so_far, direction):
+                        outcome = "TRAIL_WIN"
+                        exit_price = c["close"]
+                        exit_time = ms_to_wib_iso(c["close_time"])
+                        exit_note = (
+                            f"Dynamic 50% Trail Cut: puncak +{peak_roi:.1f}% -> turun ke +{cur_roi:.1f}% "
+                            f"(<= batas 50% +{half_profit_roi:.1f}% & momentum EMA/RSI patah)"
+                        )
+                        break
+
+            # 5. Smart COT fallback
+            if bucket == "AMAN":
+                if age_hours >= 36.0 and cur_roi >= 1.2:
                     outcome = "COT_WIN"
-                    exit_price = cur_close
+                    exit_price = c["close"]
                     exit_time = ms_to_wib_iso(c["close_time"])
-                    exit_note = f"COT 6j amankan profit (+{cur_roi:.1f}%)"
+                    exit_note = f"COT 36j amankan profit (+{cur_roi:.2f}%)"
+                    break
+            else:
+                if age_hours >= 6.0 and cur_roi >= 12.0 and not _momentum_still_alive(closes_so_far, direction):
+                    outcome = "COT_WIN"
+                    exit_price = c["close"]
+                    exit_time = ms_to_wib_iso(c["close_time"])
+                    exit_note = f"COT 6j amankan profit (+{cur_roi:.1f}%, momentum melemah)"
                     break
                 if age_hours >= 12.0:
                     outcome = "COT_WIN" if cur_roi > 0 else "COT_LOSS"
-                    exit_price = cur_close
+                    exit_price = c["close"]
                     exit_time = ms_to_wib_iso(c["close_time"])
                     exit_note = f"COT 12j keluar posisi sideways ({cur_roi:+.1f}%)"
                     break

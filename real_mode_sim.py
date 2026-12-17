@@ -309,30 +309,35 @@ def _evaluate_open_real_trades(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
     return closed_events
 
 
-def _calc_dynamic_margin(
+def _calc_confidence_margin(
     bucket_bal: float,
+    high_conviction: bool,
     pnl_today: float,
     sl_loss_fraction_on_margin: float,
-    max_margin_fraction: float,
-) -> float:
+) -> Tuple[float, str]:
     """
-    Dynamic Daily Risk Budgeting:
-    - Cold Start (pnl_today <= 0): max loss capped strictly at 1.0% of bucket balance.
-    - Already Winning Today (pnl_today > 0): max loss capped at 80% of today's profit
-      so at least 20% of today's profit is permanently locked (a green day can NEVER turn red).
+    Confidence-Based Position Sizing (User Real-Mode Rule):
+    - High Conviction (YAKIN / A+ Kuat): ALL-IN 100% of bucket balance.
+    - Moderate / Uncertain (RAGU / B+): HALF 50% of bucket balance.
+    - If already profitable today (pnl_today > 0), optionally cap risk to <= 80% of today's profit
+      ONLY when it still leaves >= 25% of bucket balance (prevents tiny Rp 1,500 deadlock!).
     """
+    base_frac = 1.0 if high_conviction else 0.50
+    margin = bucket_bal * base_frac
+    tag = "ALL-IN 100% (Yakin A+)" if high_conviction else "HALF 50% (Ragu/Standar)"
+
     if pnl_today > 0:
         max_loss_idr = pnl_today * 0.80
-    else:
-        max_loss_idr = bucket_bal * 0.01
+        profit_lock_margin = max_loss_idr / max(sl_loss_fraction_on_margin, 0.005)
+        if profit_lock_margin >= bucket_bal * 0.25 and profit_lock_margin < margin:
+            margin = profit_lock_margin
+            tag += f" + ProfitLock80% (pnlToday=+Rp{pnl_today:,.0f})"
 
-    raw_margin = max_loss_idr / max(sl_loss_fraction_on_margin, 0.005)
-    capped_margin = min(bucket_bal * max_margin_fraction, raw_margin)
-    return round(max(capped_margin, 0.0), 2)
+    return round(max(margin, 0.0), 2), tag
 
 
 def _try_open_aman(cfg: Dict[str, Any], aman_bal: float, active_symbols: set) -> Optional[Dict[str, Any]]:
-    """Bucket 1 AMAN (Rp 150k Spot 1x): Unlimited wins/day, 1% cold-start risk cap, 80% profit-lock floor, 1 SL/day kill-switch."""
+    """Bucket 1 AMAN (Spot 1x): ALL-IN 100% on high conviction, HALF 50% on moderate, 1 SL/day kill-switch."""
     if aman_bal < 20_000:
         return None
     dt_now = now_wib()
@@ -424,14 +429,14 @@ def _try_open_aman(cfg: Dict[str, Any], aman_bal: float, active_symbols: set) ->
     if not best_cand:
         return None
 
-    # Dynamic margin sizing: <= 1% balance risk on cold start, or <= 80% of today's profit (locks >= 20% green day!)
+    # Confidence-based sizing: ALL-IN 100% if score >= 88 (strong trend + vol >= 1.5x), else HALF 50%
     sl_dist_frac = abs(best_cand["entry"] - best_cand["sl"]) / max(best_cand["entry"], 1e-9)
     sl_loss_frac = sl_dist_frac + (FEE_ROUND_TRIP_PCT / 100.0)
-    margin = _calc_dynamic_margin(aman_bal, t_stats["pnl_today"], sl_loss_frac, max_margin_fraction=1.0)
-    if margin < 2_000:
+    high_conv = best_cand["score"] >= 88.0
+    margin, size_tag = _calc_confidence_margin(aman_bal, high_conv, t_stats["pnl_today"], sl_loss_frac)
+    if margin < 5_000:
         return None
-    risk_tag = f"ProfitLock80% (pnlToday=+Rp{t_stats['pnl_today']:,.0f})" if t_stats["pnl_today"] > 0 else "ColdStart1%Cap"
-    best_cand["reason"] += f" | {risk_tag}"
+    best_cand["reason"] += f" | {size_tag}"
     ts_wib = dt_now.isoformat(timespec="seconds")
     with get_conn() as conn:
         cur = conn.execute(
@@ -530,11 +535,13 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
             # Confirm red 15m candle & RSI <= 70 (exhaustion confirmed)
             if m15["candle"]["close"] < m15["candle"]["open"] and m15["rsi"] <= 70.0 and m15["vol_ratio"] >= 1.1:
                 entry = m15["candle"]["close"]
+                high_conv = c["chg"] >= 35.0 and m15["vol_ratio"] >= 1.3
                 chosen = {
                     "setup": "NEKAT_N1_SHORT_OVERPUMP_5X",
                     "symbol": c["symbol"],
                     "direction": "SELL",
                     "leverage": 5.0,
+                    "high_conv": high_conv,
                     "entry": entry,
                     "tp": entry * 0.50,   # -50% spot = +250% ROI ceiling (let progressive trail ride 70/100/150/200%+!)
                     "sl": entry * 1.05,   # +5% spot = -25% ROI margin (strict SL, far from -18% liq)
@@ -556,11 +563,13 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
                 # Confirm green 15m candle + volume surge >= 1.5x + RSI not overheated (50-72)
                 if m15["candle"]["close"] > m15["candle"]["open"] and 50.0 <= m15["rsi"] <= 72.0 and m15["vol_ratio"] >= 1.5:
                     entry = m15["candle"]["close"]
+                    high_conv = m15["vol_ratio"] >= 2.2 and c["pos"] >= 0.80
                     chosen = {
                         "setup": "NEKAT_N2_PREBREAKOUT_5X",
                         "symbol": c["symbol"],
                         "direction": "BUY",
                         "leverage": 5.0,
+                        "high_conv": high_conv,
                         "entry": entry,
                         "tp": entry * 1.50,   # +50% spot = +250% ROI ceiling (let progressive trail ride 70/100/150/200%+!)
                         "sl": entry * 0.95,   # -5% spot = -25% ROI margin
@@ -574,14 +583,13 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
     if not chosen:
         return None
 
-    # Dynamic margin sizing: <= 1% balance risk on cold start, or <= 80% of today's profit (locks >= 20% green day!)
+    # Confidence-based sizing: ALL-IN 100% on high-conviction A+ setups, HALF 50% when moderate/uncertain
     sl_dist_frac = abs(chosen["entry"] - chosen["sl"]) / max(chosen["entry"], 1e-9)
     sl_loss_frac = (sl_dist_frac + (FEE_ROUND_TRIP_PCT / 100.0)) * chosen["leverage"]
-    margin = _calc_dynamic_margin(nekat_bal, t_stats["pnl_today"], sl_loss_frac, max_margin_fraction=0.50)
-    if margin < 2_000:
+    margin, size_tag = _calc_confidence_margin(nekat_bal, chosen["high_conv"], t_stats["pnl_today"], sl_loss_frac)
+    if margin < 5_000:
         return None
-    risk_tag = f"ProfitLock80% (pnlToday=+Rp{t_stats['pnl_today']:,.0f})" if t_stats["pnl_today"] > 0 else "ColdStart1%Cap"
-    chosen["reason"] += f" | {risk_tag}"
+    chosen["reason"] += f" | {size_tag}"
     ts_wib = dt_now.isoformat(timespec="seconds")
     with get_conn() as conn:
         cur = conn.execute(

@@ -376,43 +376,65 @@ def _try_open_aman(cfg: Dict[str, Any], aman_bal: float, active_symbols: set) ->
 
         macro = m4h["macro_trend"]
         t1h = m1h["trend"]
+        t15 = m15["trend"]
         rsi_1h = m1h["rsi"]
         rsi_15 = m15["rsi"]
         vol_1h = m1h["vol_ratio"]
-        atr_pct = (m1h["atr"] / max(m1h["candle"]["close"], 1e-9)) * 100.0
+        atr_1h = m1h["atr"]
+        close_1h = m1h["candle"]["close"]
+        atr_pct = (atr_1h / max(close_1h, 1e-9)) * 100.0
+        dist_ema21_1h = (close_1h - m1h["ema21"]) / max(atr_1h, 1e-9)
 
         if atr_pct > 4.5 or atr_pct < 0.35:
             continue
+
+        # Anti-Parabolic BUY cap: never chase BUY if 24h gain > +35%
+        in_buy_pullback = -0.4 <= dist_ema21_1h <= 0.9 and close_1h > m1h["ema50"] and m1h["ema9"] >= m1h["ema21"]
+        in_sell_pullback = -0.9 <= dist_ema21_1h <= 0.4 and close_1h < m1h["ema50"] and m1h["ema9"] <= m1h["ema21"]
 
         direction = None
         score = 0.0
         reason = ""
 
-        # Strict A+ BUY: 4h BULL + 1h BULL + pullback RSI + green 15m momentum + vol >= 1.15x
-        if macro == "BULLISH" and t1h == "BULLISH" and 38.0 <= rsi_1h <= 62.0 and vol_1h >= 1.15 and m15["candle"]["close"] > m15["candle"]["open"]:
+        # Strict A+ BUY: 4h=1h BULL + healthy EMA21 pullback + 15m aligned + RSI 38-58 + vol >= 1.30x + green 15m
+        if (
+            macro == "BULLISH"
+            and t1h == "BULLISH"
+            and t15 == "BULLISH"
+            and chg24 <= 35.0
+            and in_buy_pullback
+            and 38.0 <= rsi_1h <= 58.0
+            and 38.0 <= rsi_15 <= 64.0
+            and vol_1h >= 1.30
+            and m15["candle"]["close"] > m15["candle"]["open"]
+        ):
             direction = "BUY"
             score = 80.0 + min(vol_1h * 5.0, 15.0) + (5.0 if pair["risk_tier"] == "LOW_RISK" else 0.0)
-            reason = f"A+ AMAN Spot BUY | 4h=1h BULL | RSI1h={rsi_1h:.1f} | Vol={vol_1h:.2f}x | ATR={atr_pct:.2f}%"
-        # Strict A+ Mean-Reversion Spot BUY on Low Risk oversold bounce (if BTC/ETH/SOL/etc. bounces cleanly)
-        elif pair["risk_tier"] == "LOW_RISK" and rsi_1h <= 34.0 and rsi_15 >= 32.0 and m15["candle"]["close"] > m15["candle"]["open"] and m15["vol_ratio"] >= 1.35:
-            direction = "BUY"
-            score = 76.0 + min(m15["vol_ratio"] * 4.0, 12.0)
-            reason = f"A+ AMAN Oversold Bounce Spot BUY | Low-Risk RSI1h={rsi_1h:.1f} | Vol15m={m15['vol_ratio']:.2f}x"
-        # Strict A+ Trend-Following SELL (1x hedge/short) ONLY when 4h BEAR + 1h BEAR + pullback RSI 42-60 + red 15m
-        elif macro == "BEARISH" and t1h == "BEARISH" and 42.0 <= rsi_1h <= 60.0 and vol_1h >= 1.25 and m15["candle"]["close"] < m15["candle"]["open"]:
+            reason = f"A+ AMAN Spot BUY | 4h=1h=15m BULL | EMA21 {dist_ema21_1h:+.2f}ATR | RSI1h={rsi_1h:.1f} | Vol={vol_1h:.2f}x"
+        # Strict A+ SELL: 4h=1h BEAR + healthy EMA21 pullback + 15m aligned + RSI 42-60 + vol >= 1.30x + red 15m
+        elif (
+            macro == "BEARISH"
+            and t1h == "BEARISH"
+            and t15 == "BEARISH"
+            and in_sell_pullback
+            and 42.0 <= rsi_1h <= 60.0
+            and 36.0 <= rsi_15 <= 62.0
+            and vol_1h >= 1.30
+            and m15["candle"]["close"] < m15["candle"]["open"]
+        ):
             direction = "SELL"
             score = 78.0 + min(vol_1h * 5.0, 15.0) + (5.0 if pair["risk_tier"] == "LOW_RISK" else 0.0)
-            reason = f"A+ AMAN 1x Trend SELL | 4h=1h BEAR | RSI1h={rsi_1h:.1f} | Vol={vol_1h:.2f}x | ATR={atr_pct:.2f}%"
+            reason = f"A+ AMAN 1x Trend SELL | 4h=1h=15m BEAR | EMA21 {dist_ema21_1h:+.2f}ATR | RSI1h={rsi_1h:.1f} | Vol={vol_1h:.2f}x"
 
         if direction:
             entry = m15["candle"]["close"]
-            atr = m1h["atr"]
+            atr = atr_1h
             if direction == "BUY":
-                tp = entry + atr * 2.0
-                sl = entry - atr * 1.2
+                tp = entry + atr * 2.6
+                sl = entry - atr * 1.5
             else:
-                tp = entry - atr * 2.0
-                sl = entry + atr * 1.2
+                tp = entry - atr * 2.6
+                sl = entry + atr * 1.5
 
             if best_cand is None or score > best_cand["score"]:
                 best_cand = {

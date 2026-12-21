@@ -337,7 +337,7 @@ def _calc_confidence_margin(
 
 
 def _try_open_aman(cfg: Dict[str, Any], aman_bal: float, active_symbols: set) -> Optional[Dict[str, Any]]:
-    """Bucket 1 AMAN (Spot 1x): ALL-IN 100% on high conviction, HALF 50% on moderate, 1 SL/day kill-switch."""
+    """Bucket 1 AMAN (Spot 1x): ALL-IN 100% on high conviction, HALF 50% on moderate, Second-Chance A+ after 1 SL, Hard Stop at 2 SL/day."""
     if aman_bal < 20_000:
         return None
     dt_now = now_wib()
@@ -346,9 +346,10 @@ def _try_open_aman(cfg: Dict[str, Any], aman_bal: float, active_symbols: set) ->
 
     today_str = dt_now.strftime("%Y-%m-%d")
     t_stats = _today_stats("AMAN", today_str)
-    # Unlimited trades while winning! Stop immediately after 1 SL today.
-    if t_stats["losses"] >= 1:
+    # Hard Stop after 2 SL today; after 1 SL allow only 1 ultra-strict A+ Second-Chance at HALF 50%
+    if t_stats["losses"] >= 2:
         return None
+    second_chance = t_stats["losses"] == 1
 
     endpoints = cfg["binance_endpoints"]
     best_cand = None
@@ -450,14 +451,18 @@ def _try_open_aman(cfg: Dict[str, Any], aman_bal: float, active_symbols: set) ->
 
     if not best_cand:
         return None
+    if second_chance and best_cand["score"] < 90.0:
+        return None
 
-    # Confidence-based sizing: ALL-IN 100% if score >= 88 (strong trend + vol >= 1.5x), else HALF 50%
+    # Confidence-based sizing: ALL-IN 100% if score >= 88 (except Second-Chance capped at HALF 50%)
     sl_dist_frac = abs(best_cand["entry"] - best_cand["sl"]) / max(best_cand["entry"], 1e-9)
     sl_loss_frac = sl_dist_frac + (FEE_ROUND_TRIP_PCT / 100.0)
-    high_conv = best_cand["score"] >= 88.0
+    high_conv = False if second_chance else (best_cand["score"] >= 88.0)
     margin, size_tag = _calc_confidence_margin(aman_bal, high_conv, t_stats["pnl_today"], sl_loss_frac)
     if margin < 5_000:
         return None
+    if second_chance:
+        size_tag = f"SecondChanceA+ ({size_tag})"
     best_cand["reason"] += f" | {size_tag}"
     ts_wib = dt_now.isoformat(timespec="seconds")
     with get_conn() as conn:
@@ -499,7 +504,7 @@ def _try_open_aman(cfg: Dict[str, Any], aman_bal: float, active_symbols: set) ->
 
 
 def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) -> Optional[Dict[str, Any]]:
-    """Bucket 2 NEKAT (Rp 150k, Lev 5x Sniper): Unlimited wins/day, 1% cold-start risk cap, 80% profit-lock floor, 1 SL/day kill-switch."""
+    """Bucket 2 NEKAT (Lev 5x Sniper): Unlimited wins/day, Second-Chance A+ Only after 1 SL (HALF 50%), Hard Stop at 2 SL/day."""
     if nekat_bal < 20_000:
         return None
     dt_now = now_wib()
@@ -508,9 +513,10 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
 
     today_str = dt_now.strftime("%Y-%m-%d")
     t_stats = _today_stats("NEKAT", today_str)
-    # Unlimited trades while winning! Stop immediately after 1 SL today.
-    if t_stats["losses"] >= 1:
+    # Hard Stop after 2 SL today; after 1 SL allow only ultra-strict ~80%-class A+ setup at HALF 50%
+    if t_stats["losses"] >= 2:
         return None
+    second_chance = t_stats["losses"] == 1
 
     endpoints = cfg["binance_endpoints"]
     tickers = fetch_24h_tickers()
@@ -556,8 +562,10 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
             m15 = analyze_candles(c15)
             # Confirm red 15m candle & RSI <= 70 (exhaustion confirmed)
             if m15["candle"]["close"] < m15["candle"]["open"] and m15["rsi"] <= 70.0 and m15["vol_ratio"] >= 1.1:
+                if second_chance and not (c["chg"] >= 45.0 and c["pos"] <= 0.75 and m15["vol_ratio"] >= 1.5):
+                    continue
                 entry = m15["candle"]["close"]
-                high_conv = c["chg"] >= 45.0 and m15["vol_ratio"] >= 1.3
+                high_conv = False if second_chance else (c["chg"] >= 45.0 and m15["vol_ratio"] >= 1.3)
                 chosen = {
                     "setup": "NEKAT_N1_SHORT_OVERPUMP_5X",
                     "symbol": c["symbol"],
@@ -584,8 +592,14 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
                 m15 = analyze_candles(c15)
                 # Confirm green 15m candle + volume surge >= 1.5x + RSI not overheated (50-72)
                 if m15["candle"]["close"] > m15["candle"]["open"] and 50.0 <= m15["rsi"] <= 72.0 and m15["vol_ratio"] >= 1.5:
+                    if second_chance:
+                        if not (m15["vol_ratio"] >= 2.5 and c["pos"] >= 0.80 and 52.0 <= m15["rsi"] <= 66.0):
+                            continue
+                        c1h = fetch_klines(c["symbol"], "1h", endpoints, limit=70)
+                        if len(c1h) < 55 or analyze_candles(c1h)["trend"] != "BULLISH":
+                            continue
                     entry = m15["candle"]["close"]
-                    high_conv = m15["vol_ratio"] >= 2.2 and c["pos"] >= 0.80
+                    high_conv = False if second_chance else (m15["vol_ratio"] >= 2.2 and c["pos"] >= 0.80)
                     chosen = {
                         "setup": "NEKAT_N2_PREBREAKOUT_5X",
                         "symbol": c["symbol"],
@@ -611,6 +625,8 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
     margin, size_tag = _calc_confidence_margin(nekat_bal, chosen["high_conv"], t_stats["pnl_today"], sl_loss_frac)
     if margin < 5_000:
         return None
+    if second_chance:
+        size_tag = f"SecondChanceA+ ({size_tag})"
     chosen["reason"] += f" | {size_tag}"
     ts_wib = dt_now.isoformat(timespec="seconds")
     with get_conn() as conn:

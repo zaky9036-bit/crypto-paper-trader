@@ -32,6 +32,7 @@ jobs:
           python learner.py
           python moonshot.py
           python real_mode_sim.py
+          python macro_event_trader.py
 
       - name: Generate daily & weekly reports
         run: |

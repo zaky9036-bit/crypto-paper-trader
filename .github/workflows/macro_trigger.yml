@@ -1,0 +1,49 @@
+name: US Macro Event Live Trigger
+
+on:
+  schedule:
+    # Mon-Fri 20:45 WIB (15m after 20:30 WIB US CPI/PCE/PPI/NFP/GDP release)
+    - cron: "45 13 * * 1-5"
+    # Mon-Fri 21:45 WIB (15m after 21:30 WIB US Wall Street & Spot ETF Open)
+    - cron: "45 14 * * 1-5"
+    # Mon-Fri 22:15 WIB (15m after 22:00 WIB US Consumer Confidence/ISM/JOLTS)
+    - cron: "15 15 * * 1-5"
+    # Thu 02:15 & 02:45 WIB (15m after 02:00/02:30 WIB US FOMC & Powell)
+    - cron: "15,45 19 * * 3"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: crypto-paper-trader
+  cancel-in-progress: false
+
+jobs:
+  macro-reaction:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check live US macro calendar, news & react
+        run: |
+          python macro_event_trader.py
+          python real_mode_sim.py
+
+      - name: Commit macro log & trade
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add trading_log.db
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(macro): US macro live reaction check ($(TZ=Asia/Jakarta date '+%Y-%m-%d %H:%M WIB'))"
+            git push
+          else
+            echo "No macro changes to commit."
+          fi

@@ -1,8 +1,8 @@
 {
-  "updated_at_wib": "2026-12-22T03:01:05+07:00",
+  "updated_at_wib": "2026-12-22T03:31:05+07:00",
   "rolling_v3_trades": 50,
   "rolling_buy_wl": "17W/15L",
-  "rolling_sell_wl": "9W/9L",
+  "rolling_sell_wl": "10W/8L",
   "min_volume_ratio": 1.3,
   "buy_threshold_adj": 0,
   "sell_threshold_adj": 0,

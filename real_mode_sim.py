@@ -536,8 +536,8 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
             continue
         pos = (last_p - low_p) / (high_p - low_p)
 
-        # N1: Short Over-Pump Sniper (proven 68-71% edge in 1y pump bank + #1 Moonshot winner)
-        if chg >= 28.0 and pos <= 0.85:
+        # N1: Short Over-Pump Sniper (require >= +35% over-pump: 75.5%-80.4% red in 1y bank & 56.1% 15m edge vs 47.6% for +25..35%)
+        if chg >= 35.0 and pos <= 0.85:
             short_cands.append({"symbol": sym, "chg": chg, "pos": pos, "qvol": qvol, "score": chg + (1.0 - pos) * 20.0})
         # N2: Pre-Breakout Early Momentum Sniper (+3% to +16%, pressing high >= 72%)
         elif 3.0 <= chg <= 16.0 and pos >= 0.72:
@@ -557,7 +557,7 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
             # Confirm red 15m candle & RSI <= 70 (exhaustion confirmed)
             if m15["candle"]["close"] < m15["candle"]["open"] and m15["rsi"] <= 70.0 and m15["vol_ratio"] >= 1.1:
                 entry = m15["candle"]["close"]
-                high_conv = c["chg"] >= 35.0 and m15["vol_ratio"] >= 1.3
+                high_conv = c["chg"] >= 45.0 and m15["vol_ratio"] >= 1.3
                 chosen = {
                     "setup": "NEKAT_N1_SHORT_OVERPUMP_5X",
                     "symbol": c["symbol"],

@@ -1,6 +1,6 @@
 {
   "version": "1.1-unified-brain",
-  "compiled_at_wib": "2026-12-24T03:01:32+07:00",
+  "compiled_at_wib": "2026-12-24T03:31:31+07:00",
   "shared_parameters": {
     "min_volume_ratio": 1.3,
     "buy_threshold_adj": 0,
@@ -35,7 +35,7 @@
     },
     "MAIN_V33": {
       "sim_id": "MAIN_V33",
-      "updated_at_wib": "2026-12-24T03:01:02+07:00",
+      "updated_at_wib": "2026-12-24T03:31:04+07:00",
       "sample_trades": 50,
       "wins": 27,
       "losses": 23,
@@ -52,7 +52,7 @@
     },
     "MOONSHOT_LAB": {
       "sim_id": "MOONSHOT_LAB",
-      "updated_at_wib": "2026-12-24T03:01:02+07:00",
+      "updated_at_wib": "2026-12-24T03:31:04+07:00",
       "sample_trades": 40,
       "wins": 21,
       "losses": 19,
@@ -69,7 +69,7 @@
     },
     "REAL_MODE_AMAN": {
       "sim_id": "REAL_MODE_AMAN",
-      "updated_at_wib": "2026-12-24T03:01:02+07:00",
+      "updated_at_wib": "2026-12-24T03:31:04+07:00",
       "sample_trades": 7,
       "wins": 2,
       "losses": 5,
@@ -86,7 +86,7 @@
     },
     "REAL_MODE_NEKAT": {
       "sim_id": "REAL_MODE_NEKAT",
-      "updated_at_wib": "2026-12-24T03:01:02+07:00",
+      "updated_at_wib": "2026-12-24T03:31:04+07:00",
       "sample_trades": 22,
       "wins": 17,
       "losses": 5,
@@ -103,6 +103,17 @@
     }
   },
   "active_coin_bans": [
+    {
+      "symbol": "DIAUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "POST_OVERPUMP_NO_BUY_48H",
+      "source_sims": [
+        "MOONSHOT_M4"
+      ],
+      "starts_at_wib": "2026-12-24T03:31:11+07:00",
+      "expires_at_wib": "2026-12-26T03:31:11+07:00",
+      "reason": "M4 Over-Pump Short mendeteksi lonjakan ekstrem DIAUSDT"
+    },
     {
       "symbol": "BMTUSDT",
       "blocked_direction": "BUY",
@@ -130,6 +141,17 @@
     }
   ],
   "recent_ban_windows_72h": [
+    {
+      "symbol": "DIAUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "POST_OVERPUMP_NO_BUY_48H",
+      "source_sims": [
+        "MOONSHOT_M4"
+      ],
+      "starts_at_wib": "2026-12-24T03:31:11+07:00",
+      "expires_at_wib": "2026-12-26T03:31:11+07:00",
+      "reason": "M4 Over-Pump Short mendeteksi lonjakan ekstrem DIAUSDT"
+    },
     {
       "symbol": "BMTUSDT",
       "blocked_direction": "BUY",

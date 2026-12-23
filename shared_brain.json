@@ -1,6 +1,6 @@
 {
   "version": "1.1-unified-brain",
-  "compiled_at_wib": "2026-12-24T01:31:30+07:00",
+  "compiled_at_wib": "2026-12-24T02:01:20+07:00",
   "shared_parameters": {
     "min_volume_ratio": 1.3,
     "buy_threshold_adj": 0,
@@ -35,7 +35,7 @@
     },
     "MAIN_V33": {
       "sim_id": "MAIN_V33",
-      "updated_at_wib": "2026-12-24T01:31:08+07:00",
+      "updated_at_wib": "2026-12-24T02:00:54+07:00",
       "sample_trades": 50,
       "wins": 27,
       "losses": 23,
@@ -52,7 +52,7 @@
     },
     "MOONSHOT_LAB": {
       "sim_id": "MOONSHOT_LAB",
-      "updated_at_wib": "2026-12-24T01:31:08+07:00",
+      "updated_at_wib": "2026-12-24T02:00:54+07:00",
       "sample_trades": 40,
       "wins": 21,
       "losses": 19,
@@ -69,7 +69,7 @@
     },
     "REAL_MODE_AMAN": {
       "sim_id": "REAL_MODE_AMAN",
-      "updated_at_wib": "2026-12-24T01:31:08+07:00",
+      "updated_at_wib": "2026-12-24T02:00:54+07:00",
       "sample_trades": 7,
       "wins": 2,
       "losses": 5,
@@ -86,11 +86,11 @@
     },
     "REAL_MODE_NEKAT": {
       "sim_id": "REAL_MODE_NEKAT",
-      "updated_at_wib": "2026-12-24T01:31:08+07:00",
-      "sample_trades": 21,
-      "wins": 16,
+      "updated_at_wib": "2026-12-24T02:00:54+07:00",
+      "sample_trades": 22,
+      "wins": 17,
       "losses": 5,
-      "winrate_pct": 76.2,
+      "winrate_pct": 77.3,
       "min_vol_ratio": 1.5,
       "buy_score_adj": 0,
       "sell_score_adj": 0,
@@ -99,7 +99,7 @@
       "aman_min_vol_ratio": 1.3,
       "size_multiplier": 1.0,
       "direction_bias": "BOTH",
-      "notes": "NEKAT (16W/5L=76.2%, N1=71%, N2=79%) -> N1>=35%, N2 Vol>=1.50x, size=1.0x."
+      "notes": "NEKAT (17W/5L=77.3%, N1=71%, N2=80%) -> N1>=35%, N2 Vol>=1.50x, size=1.0x."
     }
   },
   "active_coin_bans": [
@@ -289,17 +289,6 @@
       "starts_at_wib": "2026-12-21T05:44:59+07:00",
       "expires_at_wib": "2026-12-21T11:44:59+07:00",
       "reason": "M3 LIQUIDATED (-100.0%) di ARBUSDT"
-    },
-    {
-      "symbol": "RESOLVUSDT",
-      "blocked_direction": "SELL",
-      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
-      "source_sims": [
-        "REAL_MODE_NEKAT"
-      ],
-      "starts_at_wib": "2026-12-21T01:44:59+07:00",
-      "expires_at_wib": "2026-12-21T07:44:59+07:00",
-      "reason": "Real-Mode NEKAT LOSS (-26.0%) di RESOLVUSDT"
     }
   ],
   "sim_scoreboard": {
@@ -332,11 +321,11 @@
       "net_pnl_idr": -1132290.0
     },
     "M3_DEGEN_LEV20X_BREAKOUT": {
-      "closed": 25,
-      "wins": 10,
+      "closed": 26,
+      "wins": 11,
       "losses": 15,
-      "winrate_pct": 40.0,
-      "net_pnl_idr": -1066380.0
+      "winrate_pct": 42.3,
+      "net_pnl_idr": -940440.0
     },
     "M4_CRASH_SHORT_LEV10X": {
       "closed": 24,

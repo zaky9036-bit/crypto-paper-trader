@@ -21,6 +21,7 @@ from db import (
 )
 from intel import collect_market_intel
 from screener import select_daily_pairs
+from shared_brain import check_shared_brain_block, load_shared_brain
 
 BASE_DIR = Path(__file__).resolve().parent
 CONFIG_PATH = BASE_DIR / "config.json"
@@ -622,6 +623,7 @@ def scan_market(cfg: Dict[str, Any], catchup_15m: int = 72, catchup_1h: int = 18
     fng_val = int(intel.get("fear_greed", {}).get("value", 50))
     macro_bias = str(intel.get("macro_bias", "NEUTRAL"))
     coin_sent_map = intel.get("coin_sentiment", {})
+    shared_brain = load_shared_brain()
 
     for pair in cfg["pairs"]:
         symbol = pair["symbol"]
@@ -688,6 +690,22 @@ def scan_market(cfg: Dict[str, Any], catchup_15m: int = 72, catchup_1h: int = 18
                     macro_bias=macro_bias,
                 )
 
+                candle_ts = ms_to_wib_iso(c["close_time"])
+
+                # Cross-Simulation Shared Brain Guard (block toxic / post-overpump / recent-SL coins across all sims)
+                if sig["signal"] in ("BUY", "SELL"):
+                    sb_block = check_shared_brain_block(symbol, sig["signal"], ref_time_wib=candle_ts, brain=shared_brain)
+                    if sb_block:
+                        sig = {
+                            "signal": "WAIT",
+                            "entry_price": sig["entry_price"],
+                            "tp_price": None,
+                            "sl_price": None,
+                            "confidence": sig["confidence"],
+                            "reason": sb_block,
+                            "status": "SKIPPED",
+                        }
+
                 # Anti-stacking lock: max 1 OPEN position per (symbol, timeframe)
                 if sig["signal"] in ("BUY", "SELL") and has_open_position(symbol, tf):
                     sig = {
@@ -699,8 +717,6 @@ def scan_market(cfg: Dict[str, Any], catchup_15m: int = 72, catchup_1h: int = 18
                         "reason": f"Anti-stacking aktif: sudah ada posisi OPEN untuk {symbol} ({tf}), tidak menumpuk entry baru.",
                         "status": "SKIPPED",
                     }
-
-                candle_ts = ms_to_wib_iso(c["close_time"])
                 row = {
                     "created_at": candle_ts,
                     "candle_open_time_ms": c["open_time"],

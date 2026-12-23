@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from db import get_conn, init_db
 from engine import analyze_candles, calc_ema, calc_rsi, fetch_klines, load_config, ms_to_wib_iso
 from screener import EXCLUDED_BASES, LOW_RISK_UNIVERSE, fetch_24h_tickers
+from shared_brain import check_shared_brain_block, compile_shared_brain, load_shared_brain
 
 WIB = timezone(timedelta(hours=7))
 
@@ -428,6 +429,8 @@ def _try_open_aman(cfg: Dict[str, Any], aman_bal: float, active_symbols: set) ->
             reason = f"A+ AMAN 1x Trend SELL | 4h=1h=15m BEAR | EMA21 {dist_ema21_1h:+.2f}ATR | RSI1h={rsi_1h:.1f} | Vol={vol_1h:.2f}x"
 
         if direction:
+            if check_shared_brain_block(sym, direction) is not None:
+                continue
             entry = m15["candle"]["close"]
             atr = atr_1h
             if direction == "BUY":
@@ -573,10 +576,10 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
         range_pct = ((high_p - low_p) / low_p) * 100.0
 
         # N1: Short Over-Pump Sniper (require >= +35% over-pump: 75.5%-80.4% red in 1y bank & 56.1% 15m edge vs 47.6% for +25..35%)
-        if chg >= 35.0 and pos <= 0.85:
+        if chg >= 35.0 and pos <= 0.85 and check_shared_brain_block(sym, "SELL") is None:
             short_cands.append({"symbol": sym, "chg": chg, "pos": pos, "qvol": qvol, "score": chg + (1.0 - pos) * 20.0})
         # N2: Pre-Breakout Early Momentum Sniper (+3% to +16%, pressing high >= 72%, skip post-dump wild range > 35% & 48h post-N1)
-        elif 3.0 <= chg <= 16.0 and pos >= 0.72 and range_pct <= 35.0 and sym not in recent_n1_syms:
+        elif 3.0 <= chg <= 16.0 and pos >= 0.72 and range_pct <= 35.0 and sym not in recent_n1_syms and check_shared_brain_block(sym, "BUY") is None:
             breakout_cands.append({"symbol": sym, "chg": chg, "pos": pos, "qvol": qvol, "score": pos * 40.0 + chg})
 
     short_cands.sort(key=lambda x: x["score"], reverse=True)
@@ -787,6 +790,7 @@ def run_real_mode_cycle() -> Dict[str, Any]:
             active_symbols.add(res_n["symbol"])
 
     equity = _record_daily_equity()
+    compile_shared_brain()
     return {
         "timestamp_wib": now_wib().isoformat(timespec="seconds"),
         "closed": closed_events,

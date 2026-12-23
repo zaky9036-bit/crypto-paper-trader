@@ -7,6 +7,7 @@ from typing import Any, Dict, List
 
 from db import get_conn, get_latest_intel, init_db
 from screener import fetch_24h_tickers
+from shared_brain import compile_shared_brain
 
 BASE_DIR = Path(__file__).resolve().parent
 LEARNED_PATH = BASE_DIR / "learned_params.json"
@@ -286,6 +287,7 @@ def main() -> None:
     today_wib = now_wib().strftime("%Y-%m-%d")
     lesson = analyze_daily_win_loss(today_wib)
     special = tag_special_market_dates(today_wib)
+    brain = compile_shared_brain()
     print(
         json.dumps(
             {
@@ -293,6 +295,7 @@ def main() -> None:
                 "daily_lesson": lesson,
                 "special_dates_tagged": len(special),
                 "special_tags": [s["event_tag"] for s in special],
+                "shared_brain_active_bans": len(brain.get("active_coin_bans", [])),
             },
             indent=2,
             ensure_ascii=False,

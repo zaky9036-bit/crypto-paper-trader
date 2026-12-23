@@ -1,0 +1,448 @@
+{
+  "version": "1.0-unified-brain",
+  "compiled_at_wib": "2026-12-23T11:08:46+07:00",
+  "shared_parameters": {
+    "min_volume_ratio": 1.3,
+    "buy_threshold_adj": 0,
+    "sell_threshold_adj": 0,
+    "parabolic_buy_cap_24h_pct": 35.0,
+    "n1_overpump_min_24h_pct": 35.0,
+    "n1_short_rsi_min": 50.0,
+    "n1_short_rsi_max": 70.0,
+    "n2_max_24h_range_pct": 35.0,
+    "reentry_cooldown_hours": 6.0,
+    "post_overpump_no_buy_hours": 48.0,
+    "multi_sim_toxic_ban_hours": 24.0,
+    "stophunt_window_wib": "06:00-07:30"
+  },
+  "active_coin_bans": [
+    {
+      "symbol": "BMTUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "POST_OVERPUMP_NO_BUY_48H",
+      "source_sims": [
+        "MOONSHOT_M4"
+      ],
+      "starts_at_wib": "2026-12-22T17:31:03+07:00",
+      "expires_at_wib": "2026-12-24T18:30:55+07:00",
+      "reason": "M4 Over-Pump Short mendeteksi lonjakan ekstrem BMTUSDT"
+    },
+    {
+      "symbol": "HOMEUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "POST_OVERPUMP_NO_BUY_48H",
+      "source_sims": [
+        "LIVE10K_NEKAT",
+        "LIVE10K_NEKAT+M2",
+        "M2",
+        "MOONSHOT_M4",
+        "MOONSHOT_M6_TRAP_RADAR",
+        "REAL_MODE_NEKAT"
+      ],
+      "starts_at_wib": "2026-12-22T01:44:59+07:00",
+      "expires_at_wib": "2026-12-24T15:01:11+07:00",
+      "reason": "Live $10k NEKAT LOSS (-26.0%) di HOMEUSDT | M2 LIQUIDATED (-100.0%) di HOMEUSDT | 2x LOSS lintas simulasi (LIVE10K_NEKAT+M2) pada HOMEUSDT BUY dalam 24j"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "blocked_direction": "SELL",
+      "rule_code": "MULTI_SIM_TOXIC_24H",
+      "source_sims": [
+        "LIVE10K_AMAN"
+      ],
+      "starts_at_wib": "2026-12-23T03:27:06+07:00",
+      "expires_at_wib": "2026-12-24T03:27:21+07:00",
+      "reason": "Live $10k AMAN LOSS (-2.9%) di XRPUSDT | Live $10k AMAN LOSS (-3.0%) di XRPUSDT | 2x LOSS lintas simulasi (LIVE10K_AMAN) pada XRPUSDT SELL dalam 24j"
+    },
+    {
+      "symbol": "FRAXUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "POST_OVERPUMP_NO_BUY_48H",
+      "source_sims": [
+        "MOONSHOT_M4"
+      ],
+      "starts_at_wib": "2026-12-21T15:31:03+07:00",
+      "expires_at_wib": "2026-12-23T15:31:03+07:00",
+      "reason": "M4 Over-Pump Short mendeteksi lonjakan ekstrem FRAXUSDT"
+    }
+  ],
+  "recent_ban_windows_72h": [
+    {
+      "symbol": "BMTUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "POST_OVERPUMP_NO_BUY_48H",
+      "source_sims": [
+        "MOONSHOT_M4"
+      ],
+      "starts_at_wib": "2026-12-22T17:31:03+07:00",
+      "expires_at_wib": "2026-12-24T18:30:55+07:00",
+      "reason": "M4 Over-Pump Short mendeteksi lonjakan ekstrem BMTUSDT"
+    },
+    {
+      "symbol": "HOMEUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "POST_OVERPUMP_NO_BUY_48H",
+      "source_sims": [
+        "LIVE10K_NEKAT",
+        "LIVE10K_NEKAT+M2",
+        "M2",
+        "MOONSHOT_M4",
+        "MOONSHOT_M6_TRAP_RADAR",
+        "REAL_MODE_NEKAT"
+      ],
+      "starts_at_wib": "2026-12-22T01:44:59+07:00",
+      "expires_at_wib": "2026-12-24T15:01:11+07:00",
+      "reason": "Live $10k NEKAT LOSS (-26.0%) di HOMEUSDT | M2 LIQUIDATED (-100.0%) di HOMEUSDT | 2x LOSS lintas simulasi (LIVE10K_NEKAT+M2) pada HOMEUSDT BUY dalam 24j"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "blocked_direction": "SELL",
+      "rule_code": "MULTI_SIM_TOXIC_24H",
+      "source_sims": [
+        "LIVE10K_AMAN"
+      ],
+      "starts_at_wib": "2026-12-23T03:27:06+07:00",
+      "expires_at_wib": "2026-12-24T03:27:21+07:00",
+      "reason": "Live $10k AMAN LOSS (-2.9%) di XRPUSDT | Live $10k AMAN LOSS (-3.0%) di XRPUSDT | 2x LOSS lintas simulasi (LIVE10K_AMAN) pada XRPUSDT SELL dalam 24j"
+    },
+    {
+      "symbol": "FRAXUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "POST_OVERPUMP_NO_BUY_48H",
+      "source_sims": [
+        "MOONSHOT_M4"
+      ],
+      "starts_at_wib": "2026-12-21T15:31:03+07:00",
+      "expires_at_wib": "2026-12-23T15:31:03+07:00",
+      "reason": "M4 Over-Pump Short mendeteksi lonjakan ekstrem FRAXUSDT"
+    },
+    {
+      "symbol": "GOOGLBUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
+      "source_sims": [
+        "M2"
+      ],
+      "starts_at_wib": "2026-12-22T23:29:59+07:00",
+      "expires_at_wib": "2026-12-23T05:29:59+07:00",
+      "reason": "M2 LOSS (-25.5%) di GOOGLBUSDT"
+    },
+    {
+      "symbol": "RESOLVUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "POST_OVERPUMP_NO_BUY_48H",
+      "source_sims": [
+        "MOONSHOT_M4",
+        "MOONSHOT_M6_TRAP_RADAR",
+        "REAL_MODE_NEKAT"
+      ],
+      "starts_at_wib": "2026-12-21T00:30:54+07:00",
+      "expires_at_wib": "2026-12-23T01:31:18+07:00",
+      "reason": "M4 Over-Pump Short mendeteksi lonjakan ekstrem RESOLVUSDT | Real-Mode N1 Short Over-Pump pada RESOLVUSDT | M6 membuktikan pisau jatuh RESOLVUSDT kena LIQUIDATED"
+    },
+    {
+      "symbol": "BMTUSDT",
+      "blocked_direction": "SELL",
+      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
+      "source_sims": [
+        "M4"
+      ],
+      "starts_at_wib": "2026-12-22T18:14:59+07:00",
+      "expires_at_wib": "2026-12-23T00:14:59+07:00",
+      "reason": "M4 LIQUIDATED (-100.0%) di BMTUSDT"
+    },
+    {
+      "symbol": "INITUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
+      "source_sims": [
+        "M1",
+        "V33_15m",
+        "V33_1h"
+      ],
+      "starts_at_wib": "2026-12-21T18:14:59+07:00",
+      "expires_at_wib": "2026-12-22T21:29:59+07:00",
+      "reason": "v3.3 15m LOSS (-5.7%, TREND_BERUBAH) | v3.3 1h LOSS (-8.1%, REVERSAL_MOMENTUM_KUAT) | M1 LOSS (-35.2%) di INITUSDT"
+    },
+    {
+      "symbol": "HOMEUSDT",
+      "blocked_direction": "SELL",
+      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
+      "source_sims": [
+        "REAL_MODE_NEKAT"
+      ],
+      "starts_at_wib": "2026-12-22T14:14:59+07:00",
+      "expires_at_wib": "2026-12-22T20:14:59+07:00",
+      "reason": "Real-Mode NEKAT LOSS (-26.0%) di HOMEUSDT"
+    },
+    {
+      "symbol": "NVDABUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
+      "source_sims": [
+        "REAL_MODE_NEKAT"
+      ],
+      "starts_at_wib": "2026-12-22T09:29:59+07:00",
+      "expires_at_wib": "2026-12-22T15:29:59+07:00",
+      "reason": "Real-Mode NEKAT COT_LOSS (-13.6%) di NVDABUSDT"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "blocked_direction": "SELL",
+      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
+      "source_sims": [
+        "V33_15m"
+      ],
+      "starts_at_wib": "2026-12-21T23:59:59+07:00",
+      "expires_at_wib": "2026-12-22T05:59:59+07:00",
+      "reason": "v3.3 15m LOSS (-0.9%, TREND_BERUBAH)"
+    },
+    {
+      "symbol": "STRKUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
+      "source_sims": [
+        "M2",
+        "V33_15m"
+      ],
+      "starts_at_wib": "2026-12-21T12:29:59+07:00",
+      "expires_at_wib": "2026-12-22T04:44:59+07:00",
+      "reason": "v3.3 15m LOSS (-3.1%, TREND_BERUBAH) | M2 LIQUIDATED (-100.0%) di STRKUSDT"
+    },
+    {
+      "symbol": "HYPEUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
+      "source_sims": [
+        "M3"
+      ],
+      "starts_at_wib": "2026-12-21T21:59:59+07:00",
+      "expires_at_wib": "2026-12-22T03:59:59+07:00",
+      "reason": "M3 LOSS (-29.7%) di HYPEUSDT"
+    },
+    {
+      "symbol": "EDENUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "FALLING_KNIFE_TRAP_12H",
+      "source_sims": [
+        "MOONSHOT_M6_TRAP_RADAR"
+      ],
+      "starts_at_wib": "2026-12-21T10:59:59+07:00",
+      "expires_at_wib": "2026-12-21T22:59:59+07:00",
+      "reason": "M6 membuktikan pisau jatuh EDENUSDT kena LIQUIDATED"
+    },
+    {
+      "symbol": "ARBUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
+      "source_sims": [
+        "M3"
+      ],
+      "starts_at_wib": "2026-12-21T05:44:59+07:00",
+      "expires_at_wib": "2026-12-21T11:44:59+07:00",
+      "reason": "M3 LIQUIDATED (-100.0%) di ARBUSDT"
+    },
+    {
+      "symbol": "RESOLVUSDT",
+      "blocked_direction": "SELL",
+      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
+      "source_sims": [
+        "M4",
+        "REAL_MODE_NEKAT"
+      ],
+      "starts_at_wib": "2026-12-21T00:14:59+07:00",
+      "expires_at_wib": "2026-12-21T07:44:59+07:00",
+      "reason": "M4 LIQUIDATED (-100.0%) di RESOLVUSDT | Real-Mode NEKAT LOSS (-26.0%) di RESOLVUSDT"
+    },
+    {
+      "symbol": "LTCUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
+      "source_sims": [
+        "M3"
+      ],
+      "starts_at_wib": "2026-12-20T17:59:59+07:00",
+      "expires_at_wib": "2026-12-20T23:59:59+07:00",
+      "reason": "M3 LOSS (-63.8%) di LTCUSDT"
+    },
+    {
+      "symbol": "PEPEUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
+      "source_sims": [
+        "M2"
+      ],
+      "starts_at_wib": "2026-12-20T13:59:59+07:00",
+      "expires_at_wib": "2026-12-20T19:59:59+07:00",
+      "reason": "M2 LOSS (-16.4%) di PEPEUSDT"
+    },
+    {
+      "symbol": "WLDUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
+      "source_sims": [
+        "V33_15m"
+      ],
+      "starts_at_wib": "2026-12-20T13:44:59+07:00",
+      "expires_at_wib": "2026-12-20T19:44:59+07:00",
+      "reason": "v3.3 15m LOSS (-1.7%, TREND_BERUBAH)"
+    }
+  ],
+  "sim_scoreboard": {
+    "REAL_MODE_300K": {
+      "closed": 28,
+      "wins": 18,
+      "losses": 10,
+      "winrate_pct": 64.3,
+      "net_pnl_idr": 351573.32
+    },
+    "MAIN_V33": {
+      "closed": 146,
+      "wins": 40,
+      "losses": 106,
+      "winrate_pct": 27.4,
+      "net_pnl_pct": -124.25
+    },
+    "M1_MOONSHOT_SPOT_3X": {
+      "closed": 5,
+      "wins": 4,
+      "losses": 1,
+      "winrate_pct": 80.0,
+      "net_pnl_idr": 49110.0
+    },
+    "M2_JACKPOT_LEV10X_1000PCT": {
+      "closed": 18,
+      "wins": 7,
+      "losses": 11,
+      "winrate_pct": 38.9,
+      "net_pnl_idr": -1132290.0
+    },
+    "M3_DEGEN_LEV20X_BREAKOUT": {
+      "closed": 24,
+      "wins": 9,
+      "losses": 15,
+      "winrate_pct": 37.5,
+      "net_pnl_idr": -1138110.0
+    },
+    "M4_CRASH_SHORT_LEV10X": {
+      "closed": 23,
+      "wins": 16,
+      "losses": 7,
+      "winrate_pct": 69.6,
+      "net_pnl_idr": 2436540.0
+    },
+    "M5_ALLIN_LOTTERY_50X": {
+      "closed": 46,
+      "wins": 16,
+      "losses": 30,
+      "winrate_pct": 34.8,
+      "net_pnl_idr": -5380230.0
+    },
+    "M6_CONTRARIAN_ANTI_RULES": {
+      "closed": 25,
+      "wins": 8,
+      "losses": 17,
+      "winrate_pct": 32.0,
+      "net_pnl_idr": -1970970.0
+    },
+    "LIVE_10K_REALTIME": {
+      "closed": 5,
+      "wins": 1,
+      "losses": 4,
+      "winrate_pct": 20.0,
+      "net_pnl_usdt": -585.53
+    }
+  },
+  "proven_lessons_catalog": [
+    {
+      "id": 1,
+      "code": "ANTI_STACKING",
+      "rule": "Maks 1 posisi OPEN per (symbol, timeframe/bucket); dilarang tumpuk order."
+    },
+    {
+      "id": 2,
+      "code": "EMA21_PULLBACK_ONLY",
+      "rule": "Dilarang kejar RSI >= 65 di tren biasa; wajib pullback dekat EMA21."
+    },
+    {
+      "id": 3,
+      "code": "STOPHUNT_ROLLOVER_BLOCK",
+      "rule": "Blokir semua entry baru jam 06:00-07:30 WIB (rawan jarum daily rollover)."
+    },
+    {
+      "id": 4,
+      "code": "STRICT_HTF_ALIGNMENT",
+      "rule": "Wajib 4h == 1h searah & Anti-Short di dasar Extreme Fear (F&G <= 12 butuh Vol >= 1.6x)."
+    },
+    {
+      "id": 5,
+      "code": "MANDATORY_TRAILING_AND_COT",
+      "rule": "Leverage wajib pakai Progressive Trailing Lock + Smart COT agar profit puncak tidak balik jadi likuidasi."
+    },
+    {
+      "id": 6,
+      "code": "ANTI_PARABOLIC_15M_AND_NODUP",
+      "rule": "Blokir 15m ATR > 5.5% & cegah duplikasi koin antar slot Moonshot M1-M5."
+    },
+    {
+      "id": 7,
+      "code": "ANTI_PARABOLIC_BUY_35PCT",
+      "rule": "Blokir semua BUY di 15m/1h jika kenaikan 24 jam > +35% (75.5%-80.4% berakhir merah)."
+    },
+    {
+      "id": 8,
+      "code": "ANTI_FALLING_KNIFE_CONFIRMED",
+      "rule": "M6 membuktikan tangkap pisau jatuh <= -12% berujung likuidasi beruntun."
+    },
+    {
+      "id": 9,
+      "code": "NO_50X_LOTTERY_REAL_MONEY",
+      "rule": "50x kena likuidasi 65.2%; modal nyata maksimal 5x Isolated (Short Over-Pump & Pre-Breakout)."
+    },
+    {
+      "id": 10,
+      "code": "DAILY_KILL_SWITCH_2SL",
+      "rule": "Second-Chance hanya A+ (HALF 50%) setelah 1 SL; Hard Stop total setelah 2 SL di hari yang sama."
+    },
+    {
+      "id": 11,
+      "code": "AMAN_MTF_15M_AND_ATR_15",
+      "rule": "Kantong AMAN wajib 4h=1h=15m searah + pullback EMA21 + SL 1.5x ATR / TP 2.6x ATR."
+    },
+    {
+      "id": 12,
+      "code": "OVERPUMP_SHORT_MIN_35PCT",
+      "rule": "Short Over-Pump (N1 & M4) wajib kenaikan 24j >= +35% (di bawah +35% winrate turun < 50%)."
+    },
+    {
+      "id": 13,
+      "code": "ANTI_POST_DUMP_BUY_48H",
+      "rule": "Koin bekas over-pump / habis di-Short N1/M4 atau range 24j > 35% DILARANG di-BUY selama 48 jam."
+    },
+    {
+      "id": 14,
+      "code": "SHORT_RSI_FLOOR_AND_6H_COOLDOWN",
+      "rule": "Short Over-Pump wajib 50 <= RSI15m <= 70 (jangan short dasar pantulan) + Cooldown 6 jam setelah tutup."
+    },
+    {
+      "id": 15,
+      "code": "SINGLE_INSTANCE_BUCKET_LOCK",
+      "rule": "Kunci anti-dobel per bucket di database sebelum eksekusi order live."
+    },
+    {
+      "id": 16,
+      "code": "STOPHUNT_CYCLE_SCHEMA_SAFE",
+      "rule": "Pastikan siklus skip 06:00-07:30 WIB tetap mengembalikan metrik posisi & budget lengkap."
+    },
+    {
+      "id": 17,
+      "code": "STOCK_TOKEN_COT_GUARD",
+      "rule": "Token saham (*BUSDT/OPENAIUSDT) tetap dipertahankan karena WR positif, dijaga COT 12j saat luar jam AS."
+    },
+    {
+      "id": 18,
+      "code": "CROSS_SIM_TOXIC_COIN_BAN",
+      "rule": "Jika >= 2 simulasi kalah di koin+arah yang sama dalam 24j (atau M6 konfirmasi jebakan), blokir lintas semua simulasi 24j."
+    }
+  ]
+}

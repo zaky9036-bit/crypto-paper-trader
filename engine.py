@@ -21,7 +21,7 @@ from db import (
 )
 from intel import collect_market_intel
 from screener import select_daily_pairs
-from shared_brain import check_shared_brain_block, load_shared_brain
+from shared_brain import check_shared_brain_block, get_sim_learner_profile, load_shared_brain
 
 BASE_DIR = Path(__file__).resolve().parent
 CONFIG_PATH = BASE_DIR / "config.json"
@@ -357,11 +357,12 @@ def generate_signal(
         sell_score += 7
         reasons_sell.append(f"Berita negatif/FUD ({news_score:+d})")
 
-    # Load daily auto-learned adaptive parameters (v3.1)
+    # Load MAIN_V33 independent learner profile directly from trading_log.db (fallback to learned_params.json)
     lp = load_learned_params()
-    min_vol = float(lp.get("min_volume_ratio", 1.30))
-    buy_adj = int(lp.get("buy_threshold_adj", 0))
-    sell_adj = int(lp.get("sell_threshold_adj", 0))
+    db_prof = get_sim_learner_profile("MAIN_V33")
+    min_vol = float(db_prof.get("min_vol_ratio") or lp.get("min_volume_ratio", 1.30))
+    buy_adj = int(db_prof.get("buy_score_adj") if db_prof.get("sample_trades", 0) > 0 else lp.get("buy_threshold_adj", 0))
+    sell_adj = int(db_prof.get("sell_score_adj") if db_prof.get("sample_trades", 0) > 0 else lp.get("sell_threshold_adj", 0))
 
     # Hard Macro, Strict Alignment (NO 1h SIDEWAYS!), Pullback & v3.3 Anti-Parabolic BUY Gate (block BUY if Chg24h > +35%)
     buy_allowed = (

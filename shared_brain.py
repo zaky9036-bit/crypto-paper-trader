@@ -398,8 +398,19 @@ def compile_shared_brain() -> Dict[str, Any]:
         if b["expires_at_dt"] > now_dt:
             active_bans.append(item)
 
+    # Read all independent per-simulation learner profiles stored in trading_log.db
+    learner_profiles: Dict[str, Any] = {}
+    with get_conn() as conn:
+        tbl_lp = conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='sim_learner_profiles'"
+        ).fetchone()
+        if tbl_lp:
+            for row in conn.execute("SELECT * FROM sim_learner_profiles ORDER BY sim_id ASC").fetchall():
+                d = dict(row)
+                learner_profiles[d["sim_id"]] = d
+
     payload = {
-        "version": "1.0-unified-brain",
+        "version": "1.1-unified-brain",
         "compiled_at_wib": now_dt.isoformat(timespec="seconds"),
         "shared_parameters": {
             "min_volume_ratio": float(learned.get("min_volume_ratio", 1.30)),
@@ -415,6 +426,7 @@ def compile_shared_brain() -> Dict[str, Any]:
             "multi_sim_toxic_ban_hours": 24.0,
             "stophunt_window_wib": "06:00-07:30",
         },
+        "sim_learner_profiles": learner_profiles,
         "active_coin_bans": active_bans,
         "recent_ban_windows_72h": recent_ban_windows[:60],
         "sim_scoreboard": scoreboard,
@@ -464,6 +476,41 @@ def load_shared_brain() -> Dict[str, Any]:
         except Exception:
             pass
     return compile_shared_brain()
+
+
+def get_sim_learner_profile(sim_id: str) -> Dict[str, Any]:
+    """Read a simulation's own independent learner profile directly from trading_log.db before entry."""
+    defaults: Dict[str, Any] = {
+        "sim_id": sim_id,
+        "updated_at_wib": "",
+        "sample_trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "winrate_pct": 0.0,
+        "min_vol_ratio": 1.30,
+        "buy_score_adj": 0,
+        "sell_score_adj": 0,
+        "n1_min_pump_pct": 35.0,
+        "n2_min_vol_ratio": 1.50,
+        "aman_min_vol_ratio": 1.30,
+        "size_multiplier": 1.0,
+        "direction_bias": "BOTH",
+        "notes": "Default baseline",
+    }
+    try:
+        with get_conn() as conn:
+            tbl = conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name='sim_learner_profiles'"
+            ).fetchone()
+            if tbl:
+                row = conn.execute(
+                    "SELECT * FROM sim_learner_profiles WHERE sim_id = ?", (sim_id,)
+                ).fetchone()
+                if row:
+                    defaults.update(dict(row))
+    except Exception:
+        pass
+    return defaults
 
 
 def check_shared_brain_block(

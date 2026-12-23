@@ -1,6 +1,6 @@
 {
-  "version": "1.0-unified-brain",
-  "compiled_at_wib": "2026-12-23T12:31:07+07:00",
+  "version": "1.1-unified-brain",
+  "compiled_at_wib": "2026-12-23T12:38:07+07:00",
   "shared_parameters": {
     "min_volume_ratio": 1.3,
     "buy_threshold_adj": 0,
@@ -15,7 +15,105 @@
     "multi_sim_toxic_ban_hours": 24.0,
     "stophunt_window_wib": "06:00-07:30"
   },
+  "sim_learner_profiles": {
+    "LIVE_10K_REALTIME": {
+      "sim_id": "LIVE_10K_REALTIME",
+      "updated_at_wib": "2026-12-23T12:38:07+07:00",
+      "sample_trades": 5,
+      "wins": 1,
+      "losses": 4,
+      "winrate_pct": 20.0,
+      "min_vol_ratio": 1.45,
+      "buy_score_adj": 4,
+      "sell_score_adj": 4,
+      "n1_min_pump_pct": 35.0,
+      "n2_min_vol_ratio": 1.8,
+      "aman_min_vol_ratio": 1.45,
+      "size_multiplier": 0.75,
+      "direction_bias": "BOTH",
+      "notes": "Live $10k (1W/4L=20.0%) -> AMAN Vol>=1.45x, N2 Vol>=1.80x, size=0.75x (cold-streak guard=ON)."
+    },
+    "MAIN_V33": {
+      "sim_id": "MAIN_V33",
+      "updated_at_wib": "2026-12-23T12:38:07+07:00",
+      "sample_trades": 50,
+      "wins": 27,
+      "losses": 23,
+      "winrate_pct": 54.0,
+      "min_vol_ratio": 1.3,
+      "buy_score_adj": 0,
+      "sell_score_adj": 0,
+      "n1_min_pump_pct": 35.0,
+      "n2_min_vol_ratio": 1.5,
+      "aman_min_vol_ratio": 1.3,
+      "size_multiplier": 1.0,
+      "direction_bias": "BOTH",
+      "notes": "Parameter v3.1 stabil; terus kumpulkan sampel untuk adaptasi berikutnya."
+    },
+    "MOONSHOT_LAB": {
+      "sim_id": "MOONSHOT_LAB",
+      "updated_at_wib": "2026-12-23T12:38:07+07:00",
+      "sample_trades": 40,
+      "wins": 19,
+      "losses": 21,
+      "winrate_pct": 47.5,
+      "min_vol_ratio": 1.6,
+      "buy_score_adj": 0,
+      "sell_score_adj": 0,
+      "n1_min_pump_pct": 35.0,
+      "n2_min_vol_ratio": 1.6,
+      "aman_min_vol_ratio": 1.3,
+      "size_multiplier": 1.0,
+      "direction_bias": "PREFER_SELL",
+      "notes": "Moonshot M1-M4 (19W/21L=47.5%, M4=62%, BUY=41%) -> M4>=35%, BUY Vol>=1.60x, bias=PREFER_SELL."
+    },
+    "REAL_MODE_AMAN": {
+      "sim_id": "REAL_MODE_AMAN",
+      "updated_at_wib": "2026-12-23T12:38:07+07:00",
+      "sample_trades": 7,
+      "wins": 2,
+      "losses": 5,
+      "winrate_pct": 28.6,
+      "min_vol_ratio": 1.45,
+      "buy_score_adj": 4,
+      "sell_score_adj": 4,
+      "n1_min_pump_pct": 35.0,
+      "n2_min_vol_ratio": 1.5,
+      "aman_min_vol_ratio": 1.45,
+      "size_multiplier": 0.75,
+      "direction_bias": "BOTH",
+      "notes": "AMAN WR rendah (2W/5L=28.6%) -> perketat Vol>=1.45x, skor +4, modal 0.75x."
+    },
+    "REAL_MODE_NEKAT": {
+      "sim_id": "REAL_MODE_NEKAT",
+      "updated_at_wib": "2026-12-23T12:38:07+07:00",
+      "sample_trades": 21,
+      "wins": 16,
+      "losses": 5,
+      "winrate_pct": 76.2,
+      "min_vol_ratio": 1.5,
+      "buy_score_adj": 0,
+      "sell_score_adj": 0,
+      "n1_min_pump_pct": 35.0,
+      "n2_min_vol_ratio": 1.5,
+      "aman_min_vol_ratio": 1.3,
+      "size_multiplier": 1.0,
+      "direction_bias": "BOTH",
+      "notes": "NEKAT (16W/5L=76.2%, N1=71%, N2=79%) -> N1>=35%, N2 Vol>=1.50x, size=1.0x."
+    }
+  },
   "active_coin_bans": [
+    {
+      "symbol": "SKYAIUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "POST_OVERPUMP_NO_BUY_48H",
+      "source_sims": [
+        "LIVE10K_NEKAT"
+      ],
+      "starts_at_wib": "2026-12-23T12:31:51+07:00",
+      "expires_at_wib": "2026-12-25T12:31:51+07:00",
+      "reason": "Live $10k N1 Short Over-Pump pada SKYAIUSDT"
+    },
     {
       "symbol": "BMTUSDT",
       "blocked_direction": "BUY",
@@ -32,6 +130,8 @@
       "blocked_direction": "BUY",
       "rule_code": "POST_OVERPUMP_NO_BUY_48H",
       "source_sims": [
+        "LIVE10K_NEKAT",
+        "LIVE10K_NEKAT+M2",
         "M2",
         "MOONSHOT_M4",
         "MOONSHOT_M6_TRAP_RADAR",
@@ -39,7 +139,18 @@
       ],
       "starts_at_wib": "2026-12-22T01:44:59+07:00",
       "expires_at_wib": "2026-12-24T15:01:11+07:00",
-      "reason": "M4 Over-Pump Short mendeteksi lonjakan ekstrem HOMEUSDT | Real-Mode N1 Short Over-Pump pada HOMEUSDT | M2 LIQUIDATED (-100.0%) di HOMEUSDT"
+      "reason": "Live $10k NEKAT LOSS (-26.0%) di HOMEUSDT | M2 LIQUIDATED (-100.0%) di HOMEUSDT | 2x LOSS lintas simulasi (LIVE10K_NEKAT+M2) pada HOMEUSDT BUY dalam 24j"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "blocked_direction": "SELL",
+      "rule_code": "MULTI_SIM_TOXIC_24H",
+      "source_sims": [
+        "LIVE10K_AMAN"
+      ],
+      "starts_at_wib": "2026-12-23T03:27:06+07:00",
+      "expires_at_wib": "2026-12-24T03:27:21+07:00",
+      "reason": "Live $10k AMAN LOSS (-2.9%) di XRPUSDT | Live $10k AMAN LOSS (-3.0%) di XRPUSDT | 2x LOSS lintas simulasi (LIVE10K_AMAN) pada XRPUSDT SELL dalam 24j"
     },
     {
       "symbol": "FRAXUSDT",
@@ -55,6 +166,17 @@
   ],
   "recent_ban_windows_72h": [
     {
+      "symbol": "SKYAIUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "POST_OVERPUMP_NO_BUY_48H",
+      "source_sims": [
+        "LIVE10K_NEKAT"
+      ],
+      "starts_at_wib": "2026-12-23T12:31:51+07:00",
+      "expires_at_wib": "2026-12-25T12:31:51+07:00",
+      "reason": "Live $10k N1 Short Over-Pump pada SKYAIUSDT"
+    },
+    {
       "symbol": "BMTUSDT",
       "blocked_direction": "BUY",
       "rule_code": "POST_OVERPUMP_NO_BUY_48H",
@@ -70,6 +192,8 @@
       "blocked_direction": "BUY",
       "rule_code": "POST_OVERPUMP_NO_BUY_48H",
       "source_sims": [
+        "LIVE10K_NEKAT",
+        "LIVE10K_NEKAT+M2",
         "M2",
         "MOONSHOT_M4",
         "MOONSHOT_M6_TRAP_RADAR",
@@ -77,7 +201,18 @@
       ],
       "starts_at_wib": "2026-12-22T01:44:59+07:00",
       "expires_at_wib": "2026-12-24T15:01:11+07:00",
-      "reason": "M4 Over-Pump Short mendeteksi lonjakan ekstrem HOMEUSDT | Real-Mode N1 Short Over-Pump pada HOMEUSDT | M2 LIQUIDATED (-100.0%) di HOMEUSDT"
+      "reason": "Live $10k NEKAT LOSS (-26.0%) di HOMEUSDT | M2 LIQUIDATED (-100.0%) di HOMEUSDT | 2x LOSS lintas simulasi (LIVE10K_NEKAT+M2) pada HOMEUSDT BUY dalam 24j"
+    },
+    {
+      "symbol": "XRPUSDT",
+      "blocked_direction": "SELL",
+      "rule_code": "MULTI_SIM_TOXIC_24H",
+      "source_sims": [
+        "LIVE10K_AMAN"
+      ],
+      "starts_at_wib": "2026-12-23T03:27:06+07:00",
+      "expires_at_wib": "2026-12-24T03:27:21+07:00",
+      "reason": "Live $10k AMAN LOSS (-2.9%) di XRPUSDT | Live $10k AMAN LOSS (-3.0%) di XRPUSDT | 2x LOSS lintas simulasi (LIVE10K_AMAN) pada XRPUSDT SELL dalam 24j"
     },
     {
       "symbol": "FRAXUSDT",
@@ -318,6 +453,13 @@
       "losses": 17,
       "winrate_pct": 32.0,
       "net_pnl_idr": -1970970.0
+    },
+    "LIVE_10K_REALTIME": {
+      "closed": 5,
+      "wins": 1,
+      "losses": 4,
+      "winrate_pct": 20.0,
+      "net_pnl_usdt": -585.53
     }
   },
   "proven_lessons_catalog": [

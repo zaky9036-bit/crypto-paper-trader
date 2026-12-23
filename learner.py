@@ -1,13 +1,14 @@
 import json
 import re
+import sqlite3
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from db import get_conn, get_latest_intel, init_db
 from screener import fetch_24h_tickers
-from shared_brain import compile_shared_brain
+from shared_brain import LIVE_DB_PATH, compile_shared_brain
 
 BASE_DIR = Path(__file__).resolve().parent
 LEARNED_PATH = BASE_DIR / "learned_params.json"
@@ -282,11 +283,305 @@ def tag_special_market_dates(date_wib: str) -> List[Dict[str, Any]]:
     return tagged
 
 
+def init_sim_learner_table() -> None:
+    init_db()
+    with get_conn() as conn:
+        conn.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS sim_learner_profiles (
+                sim_id TEXT PRIMARY KEY,
+                updated_at_wib TEXT NOT NULL,
+                sample_trades INTEGER NOT NULL DEFAULT 0,
+                wins INTEGER NOT NULL DEFAULT 0,
+                losses INTEGER NOT NULL DEFAULT 0,
+                winrate_pct REAL NOT NULL DEFAULT 0.0,
+                min_vol_ratio REAL NOT NULL DEFAULT 1.30,
+                buy_score_adj INTEGER NOT NULL DEFAULT 0,
+                sell_score_adj INTEGER NOT NULL DEFAULT 0,
+                n1_min_pump_pct REAL NOT NULL DEFAULT 35.0,
+                n2_min_vol_ratio REAL NOT NULL DEFAULT 1.50,
+                aman_min_vol_ratio REAL NOT NULL DEFAULT 1.30,
+                size_multiplier REAL NOT NULL DEFAULT 1.0,
+                direction_bias TEXT NOT NULL DEFAULT 'BOTH',
+                notes TEXT NOT NULL DEFAULT ''
+            );
+            """
+        )
+
+
+def _upsert_learner_profile(p: Dict[str, Any]) -> Dict[str, Any]:
+    init_sim_learner_table()
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT OR REPLACE INTO sim_learner_profiles (
+                sim_id, updated_at_wib, sample_trades, wins, losses, winrate_pct,
+                min_vol_ratio, buy_score_adj, sell_score_adj,
+                n1_min_pump_pct, n2_min_vol_ratio, aman_min_vol_ratio,
+                size_multiplier, direction_bias, notes
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                p["sim_id"],
+                p["updated_at_wib"],
+                int(p["sample_trades"]),
+                int(p["wins"]),
+                int(p["losses"]),
+                float(p["winrate_pct"]),
+                float(p["min_vol_ratio"]),
+                int(p["buy_score_adj"]),
+                int(p["sell_score_adj"]),
+                float(p["n1_min_pump_pct"]),
+                float(p["n2_min_vol_ratio"]),
+                float(p["aman_min_vol_ratio"]),
+                float(p["size_multiplier"]),
+                str(p["direction_bias"]),
+                str(p["notes"]),
+            ),
+        )
+    return p
+
+
+def get_sim_learner_profile(sim_id: str) -> Dict[str, Any]:
+    """Read a simulation's own independent learner profile directly from trading_log.db."""
+    defaults = {
+        "sim_id": sim_id,
+        "updated_at_wib": "",
+        "sample_trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "winrate_pct": 0.0,
+        "min_vol_ratio": 1.30,
+        "buy_score_adj": 0,
+        "sell_score_adj": 0,
+        "n1_min_pump_pct": 35.0,
+        "n2_min_vol_ratio": 1.50,
+        "aman_min_vol_ratio": 1.30,
+        "size_multiplier": 1.0,
+        "direction_bias": "BOTH",
+        "notes": "Default baseline",
+    }
+    try:
+        init_sim_learner_table()
+        with get_conn() as conn:
+            row = conn.execute(
+                "SELECT * FROM sim_learner_profiles WHERE sim_id = ?", (sim_id,)
+            ).fetchone()
+        if row:
+            defaults.update(dict(row))
+    except Exception:
+        pass
+    return defaults
+
+
+def run_all_independent_learners(v33_learned_params: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
+    """
+    Run SEPARATE, independent auto-learners for each simulation (never mixing stats across sims)
+    and store all profiles in one central table `sim_learner_profiles` in trading_log.db.
+    """
+    init_sim_learner_table()
+    ts_now = now_wib().isoformat(timespec="seconds")
+    profiles: Dict[str, Dict[str, Any]] = {}
+
+    with get_conn() as conn:
+        # 1. MAIN_V33 (strictly from predictions table)
+        p_rows = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT signal, status FROM predictions WHERE signal IN ('BUY','SELL') AND status IN ('WIN','LOSS') ORDER BY id DESC LIMIT 50"
+            ).fetchall()
+        ]
+        pw = sum(1 for r in p_rows if r["status"] == "WIN")
+        pl = len(p_rows) - pw
+        profiles["MAIN_V33"] = _upsert_learner_profile(
+            {
+                "sim_id": "MAIN_V33",
+                "updated_at_wib": ts_now,
+                "sample_trades": len(p_rows),
+                "wins": pw,
+                "losses": pl,
+                "winrate_pct": round(pw / max(len(p_rows), 1) * 100.0, 1) if p_rows else 0.0,
+                "min_vol_ratio": float(v33_learned_params.get("min_volume_ratio", 1.30)),
+                "buy_score_adj": int(v33_learned_params.get("buy_threshold_adj", 0)),
+                "sell_score_adj": int(v33_learned_params.get("sell_threshold_adj", 0)),
+                "n1_min_pump_pct": 35.0,
+                "n2_min_vol_ratio": 1.50,
+                "aman_min_vol_ratio": float(v33_learned_params.get("min_volume_ratio", 1.30)),
+                "size_multiplier": 1.0,
+                "direction_bias": "BOTH",
+                "notes": " | ".join(v33_learned_params.get("notes") or ["Stabil"]),
+            }
+        )
+
+        # 2. REAL_MODE_AMAN (strictly from real_mode_trades WHERE bucket='AMAN')
+        rm_a = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT direction, status FROM real_mode_trades WHERE bucket='AMAN' AND status!='OPEN' ORDER BY id DESC LIMIT 30"
+            ).fetchall()
+        ]
+        aw = sum(1 for r in rm_a if r["status"] in ("WIN", "TRAIL_WIN", "COT_WIN"))
+        al = len(rm_a) - aw
+        awr = round(aw / max(len(rm_a), 1) * 100.0, 1) if rm_a else 0.0
+        a_vol, a_buy_adj, a_sell_adj, a_size = 1.30, 0, 0, 1.0
+        a_notes = []
+        if len(rm_a) >= 5 and awr < 35.0:
+            a_vol = 1.45
+            a_buy_adj = 4
+            a_sell_adj = 4
+            a_size = 0.75
+            a_notes.append(f"AMAN WR rendah ({aw}W/{al}L={awr}%) -> perketat Vol>=1.45x, skor +4, modal 0.75x.")
+        else:
+            a_notes.append(f"AMAN stabil ({aw}W/{al}L={awr}%).")
+        profiles["REAL_MODE_AMAN"] = _upsert_learner_profile(
+            {
+                "sim_id": "REAL_MODE_AMAN",
+                "updated_at_wib": ts_now,
+                "sample_trades": len(rm_a),
+                "wins": aw,
+                "losses": al,
+                "winrate_pct": awr,
+                "min_vol_ratio": a_vol,
+                "buy_score_adj": a_buy_adj,
+                "sell_score_adj": a_sell_adj,
+                "n1_min_pump_pct": 35.0,
+                "n2_min_vol_ratio": 1.50,
+                "aman_min_vol_ratio": a_vol,
+                "size_multiplier": a_size,
+                "direction_bias": "BOTH",
+                "notes": " ".join(a_notes),
+            }
+        )
+
+        # 3. REAL_MODE_NEKAT (strictly from real_mode_trades WHERE bucket='NEKAT')
+        rm_n = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT setup_name, direction, status FROM real_mode_trades WHERE bucket='NEKAT' AND status!='OPEN' ORDER BY id DESC LIMIT 30"
+            ).fetchall()
+        ]
+        nw = sum(1 for r in rm_n if r["status"] in ("WIN", "TRAIL_WIN", "COT_WIN"))
+        nl = len(rm_n) - nw
+        nwr = round(nw / max(len(rm_n), 1) * 100.0, 1) if rm_n else 0.0
+        n1_rows = [r for r in rm_n if "N1_SHORT" in str(r["setup_name"] or "")]
+        n2_rows = [r for r in rm_n if "N2_PREBREAKOUT" in str(r["setup_name"] or "")]
+        n1_wr = (sum(1 for r in n1_rows if r["status"] in ("WIN", "TRAIL_WIN", "COT_WIN")) / len(n1_rows) * 100.0) if n1_rows else 100.0
+        n2_wr = (sum(1 for r in n2_rows if r["status"] in ("WIN", "TRAIL_WIN", "COT_WIN")) / len(n2_rows) * 100.0) if n2_rows else 100.0
+        n1_pump = 40.0 if (len(n1_rows) >= 5 and n1_wr < 50.0) else 35.0
+        n2_vol = 1.80 if (len(n2_rows) >= 5 and n2_wr < 50.0) else 1.50
+        recent3_loss = len(rm_n) >= 3 and all(r["status"] not in ("WIN", "TRAIL_WIN", "COT_WIN") for r in rm_n[:3])
+        n_size = 0.75 if recent3_loss else 1.0
+        n_note = f"NEKAT ({nw}W/{nl}L={nwr}%, N1={n1_wr:.0f}%, N2={n2_wr:.0f}%) -> N1>={n1_pump:.0f}%, N2 Vol>={n2_vol:.2f}x, size={n_size}x."
+        profiles["REAL_MODE_NEKAT"] = _upsert_learner_profile(
+            {
+                "sim_id": "REAL_MODE_NEKAT",
+                "updated_at_wib": ts_now,
+                "sample_trades": len(rm_n),
+                "wins": nw,
+                "losses": nl,
+                "winrate_pct": nwr,
+                "min_vol_ratio": n2_vol,
+                "buy_score_adj": 0,
+                "sell_score_adj": 0,
+                "n1_min_pump_pct": n1_pump,
+                "n2_min_vol_ratio": n2_vol,
+                "aman_min_vol_ratio": 1.30,
+                "size_multiplier": n_size,
+                "direction_bias": "BOTH",
+                "notes": n_note,
+            }
+        )
+
+        # 4. MOONSHOT_LAB (strictly from moonshot_experiments M1-M4, excluding M5 50x & M6 anti-rule)
+        tbl_m = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='moonshot_experiments'").fetchone()
+        ms_rows = (
+            [
+                dict(r)
+                for r in conn.execute(
+                    "SELECT exp_code, direction, status FROM moonshot_experiments "
+                    "WHERE exp_code IN ('M1_MOONSHOT_SPOT_3X','M2_JACKPOT_LEV10X_1000PCT','M3_DEGEN_LEV20X_BREAKOUT','M4_CRASH_SHORT_LEV10X') "
+                    "AND status!='OPEN' ORDER BY id DESC LIMIT 40"
+                ).fetchall()
+            ]
+            if tbl_m
+            else []
+        )
+        mw = sum(1 for r in ms_rows if r["status"] == "JACKPOT_WIN")
+        ml = len(ms_rows) - mw
+        mwr = round(mw / max(len(ms_rows), 1) * 100.0, 1) if ms_rows else 0.0
+        m4_rows = [r for r in ms_rows if r["exp_code"] == "M4_CRASH_SHORT_LEV10X"]
+        m4_wr = (sum(1 for r in m4_rows if r["status"] == "JACKPOT_WIN") / len(m4_rows) * 100.0) if m4_rows else 100.0
+        m_buy_rows = [r for r in ms_rows if r["direction"] == "BUY"]
+        m_buy_wr = (sum(1 for r in m_buy_rows if r["status"] == "JACKPOT_WIN") / len(m_buy_rows) * 100.0) if m_buy_rows else 50.0
+        m_n1_pump = 40.0 if (len(m4_rows) >= 6 and m4_wr < 50.0) else 35.0
+        m_vol = 1.60 if (len(m_buy_rows) >= 8 and m_buy_wr < 42.0) else 1.30
+        m_bias = "PREFER_SELL" if (len(m4_rows) >= 5 and m4_wr >= 60.0 and m_buy_wr < 45.0) else "BOTH"
+        profiles["MOONSHOT_LAB"] = _upsert_learner_profile(
+            {
+                "sim_id": "MOONSHOT_LAB",
+                "updated_at_wib": ts_now,
+                "sample_trades": len(ms_rows),
+                "wins": mw,
+                "losses": ml,
+                "winrate_pct": mwr,
+                "min_vol_ratio": m_vol,
+                "buy_score_adj": 0,
+                "sell_score_adj": 0,
+                "n1_min_pump_pct": m_n1_pump,
+                "n2_min_vol_ratio": m_vol,
+                "aman_min_vol_ratio": 1.30,
+                "size_multiplier": 1.0,
+                "direction_bias": m_bias,
+                "notes": f"Moonshot M1-M4 ({mw}W/{ml}L={mwr}%, M4={m4_wr:.0f}%, BUY={m_buy_wr:.0f}%) -> M4>={m_n1_pump:.0f}%, BUY Vol>={m_vol:.2f}x, bias={m_bias}.",
+            }
+        )
+
+    # 5. LIVE_10K_REALTIME (strictly from crypto-live-trader/live_trades.db if present on host)
+    if LIVE_DB_PATH.exists():
+        try:
+            cl = sqlite3.connect(LIVE_DB_PATH, timeout=10)
+            cl.row_factory = sqlite3.Row
+            lt = [dict(r) for r in cl.execute("SELECT bucket, setup_name, direction, status FROM bot_trades WHERE status!='OPEN' ORDER BY id DESC LIMIT 30").fetchall()]
+            cl.close()
+            lw = sum(1 for r in lt if r["status"] in ("WIN", "TRAIL_WIN", "COT_WIN"))
+            ll = len(lt) - lw
+            lwr = round(lw / max(len(lt), 1) * 100.0, 1) if lt else 0.0
+            # Conservative adaptation: only tighten when >= 5 trades show cold streak
+            l_recent3_loss = len(lt) >= 3 and all(r["status"] not in ("WIN", "TRAIL_WIN", "COT_WIN") for r in lt[:3])
+            l_aman_vol = 1.45 if (len(lt) >= 5 and lwr < 35.0) else 1.30
+            l_n2_vol = 1.80 if (len(lt) >= 5 and lwr < 35.0) else 1.50
+            l_size = 0.75 if l_recent3_loss else 1.0
+            profiles["LIVE_10K_REALTIME"] = _upsert_learner_profile(
+                {
+                    "sim_id": "LIVE_10K_REALTIME",
+                    "updated_at_wib": ts_now,
+                    "sample_trades": len(lt),
+                    "wins": lw,
+                    "losses": ll,
+                    "winrate_pct": lwr,
+                    "min_vol_ratio": l_aman_vol,
+                    "buy_score_adj": 4 if (len(lt) >= 5 and lwr < 35.0) else 0,
+                    "sell_score_adj": 4 if (len(lt) >= 5 and lwr < 35.0) else 0,
+                    "n1_min_pump_pct": 35.0,
+                    "n2_min_vol_ratio": l_n2_vol,
+                    "aman_min_vol_ratio": l_aman_vol,
+                    "size_multiplier": l_size,
+                    "direction_bias": "BOTH",
+                    "notes": f"Live $10k ({lw}W/{ll}L={lwr}%) -> AMAN Vol>={l_aman_vol:.2f}x, N2 Vol>={l_n2_vol:.2f}x, size={l_size}x (cold-streak guard={'ON' if l_recent3_loss else 'OFF'}).",
+                }
+            )
+        except Exception:
+            pass
+
+    return profiles
+
+
 def main() -> None:
     init_db()
     today_wib = now_wib().strftime("%Y-%m-%d")
     lesson = analyze_daily_win_loss(today_wib)
     special = tag_special_market_dates(today_wib)
+    sim_profiles = run_all_independent_learners(lesson.get("learned_params") or {})
     brain = compile_shared_brain()
     print(
         json.dumps(
@@ -295,6 +590,7 @@ def main() -> None:
                 "daily_lesson": lesson,
                 "special_dates_tagged": len(special),
                 "special_tags": [s["event_tag"] for s in special],
+                "independent_learners_updated": list(sim_profiles.keys()),
                 "shared_brain_active_bans": len(brain.get("active_coin_bans", [])),
             },
             indent=2,

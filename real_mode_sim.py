@@ -5,7 +5,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from db import get_conn, init_db
 from engine import analyze_candles, calc_ema, calc_rsi, fetch_klines, load_config, ms_to_wib_iso
 from screener import EXCLUDED_BASES, LOW_RISK_UNIVERSE, fetch_24h_tickers
-from shared_brain import check_shared_brain_block, compile_shared_brain, load_shared_brain
+from shared_brain import check_shared_brain_block, compile_shared_brain, get_sim_learner_profile, load_shared_brain
 
 WIB = timezone(timedelta(hours=7))
 
@@ -351,6 +351,11 @@ def _try_open_aman(cfg: Dict[str, Any], aman_bal: float, active_symbols: set) ->
     if t_stats["losses"] >= 2:
         return None
     second_chance = t_stats["losses"] == 1
+    aman_prof = get_sim_learner_profile("REAL_MODE_AMAN")
+    aman_min_vol = float(aman_prof.get("aman_min_vol_ratio", 1.30))
+    aman_size_mult = float(aman_prof.get("size_multiplier", 1.0))
+    aman_buy_adj = int(aman_prof.get("buy_score_adj", 0))
+    aman_sell_adj = int(aman_prof.get("sell_score_adj", 0))
 
     endpoints = cfg["binance_endpoints"]
     best_cand = None
@@ -407,13 +412,13 @@ def _try_open_aman(cfg: Dict[str, Any], aman_bal: float, active_symbols: set) ->
             and in_buy_pullback
             and 38.0 <= rsi_1h <= 58.0
             and 38.0 <= rsi_15 <= 64.0
-            and vol_1h >= 1.30
+            and vol_1h >= aman_min_vol
             and m15["candle"]["close"] > m15["candle"]["open"]
         ):
             direction = "BUY"
-            score = 80.0 + min(vol_1h * 5.0, 15.0) + (5.0 if pair["risk_tier"] == "LOW_RISK" else 0.0)
+            score = 80.0 + min(vol_1h * 5.0, 15.0) + (5.0 if pair["risk_tier"] == "LOW_RISK" else 0.0) - aman_buy_adj
             reason = f"A+ AMAN Spot BUY | 4h=1h=15m BULL | EMA21 {dist_ema21_1h:+.2f}ATR | RSI1h={rsi_1h:.1f} | Vol={vol_1h:.2f}x"
-        # Strict A+ SELL: 4h=1h BEAR + healthy EMA21 pullback + 15m aligned + RSI 42-60 + vol >= 1.30x + red 15m
+        # Strict A+ SELL: 4h=1h BEAR + healthy EMA21 pullback + 15m aligned + RSI 42-60 + vol >= aman_min_vol + red 15m
         elif (
             macro == "BEARISH"
             and t1h == "BEARISH"
@@ -421,11 +426,11 @@ def _try_open_aman(cfg: Dict[str, Any], aman_bal: float, active_symbols: set) ->
             and in_sell_pullback
             and 42.0 <= rsi_1h <= 60.0
             and 36.0 <= rsi_15 <= 62.0
-            and vol_1h >= 1.30
+            and vol_1h >= aman_min_vol
             and m15["candle"]["close"] < m15["candle"]["open"]
         ):
             direction = "SELL"
-            score = 78.0 + min(vol_1h * 5.0, 15.0) + (5.0 if pair["risk_tier"] == "LOW_RISK" else 0.0)
+            score = 78.0 + min(vol_1h * 5.0, 15.0) + (5.0 if pair["risk_tier"] == "LOW_RISK" else 0.0) - aman_sell_adj
             reason = f"A+ AMAN 1x Trend SELL | 4h=1h=15m BEAR | EMA21 {dist_ema21_1h:+.2f}ATR | RSI1h={rsi_1h:.1f} | Vol={vol_1h:.2f}x"
 
         if direction:
@@ -461,7 +466,7 @@ def _try_open_aman(cfg: Dict[str, Any], aman_bal: float, active_symbols: set) ->
     sl_dist_frac = abs(best_cand["entry"] - best_cand["sl"]) / max(best_cand["entry"], 1e-9)
     sl_loss_frac = sl_dist_frac + (FEE_ROUND_TRIP_PCT / 100.0)
     high_conv = False if second_chance else (best_cand["score"] >= 88.0)
-    margin, size_tag = _calc_confidence_margin(aman_bal, high_conv, t_stats["pnl_today"], sl_loss_frac)
+    margin, size_tag = _calc_confidence_margin(aman_bal * aman_size_mult, high_conv, t_stats["pnl_today"], sl_loss_frac)
     if margin < 5_000:
         return None
     if second_chance:
@@ -548,6 +553,10 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
     if t_stats["losses"] >= 2:
         return None
     second_chance = t_stats["losses"] == 1
+    nekat_prof = get_sim_learner_profile("REAL_MODE_NEKAT")
+    n1_min_pump = float(nekat_prof.get("n1_min_pump_pct", 35.0))
+    n2_min_vol = float(nekat_prof.get("n2_min_vol_ratio", 1.50))
+    nekat_size_mult = float(nekat_prof.get("size_multiplier", 1.0))
 
     endpoints = cfg["binance_endpoints"]
     tickers = fetch_24h_tickers()
@@ -575,8 +584,8 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
         pos = (last_p - low_p) / (high_p - low_p)
         range_pct = ((high_p - low_p) / low_p) * 100.0
 
-        # N1: Short Over-Pump Sniper (require >= +35% over-pump: 75.5%-80.4% red in 1y bank & 56.1% 15m edge vs 47.6% for +25..35%)
-        if chg >= 35.0 and pos <= 0.85 and check_shared_brain_block(sym, "SELL") is None:
+        # N1: Short Over-Pump Sniper (threshold read from REAL_MODE_NEKAT learner profile in trading_log.db)
+        if chg >= n1_min_pump and pos <= 0.85 and check_shared_brain_block(sym, "SELL") is None:
             short_cands.append({"symbol": sym, "chg": chg, "pos": pos, "qvol": qvol, "score": chg + (1.0 - pos) * 20.0})
         # N2: Pre-Breakout Early Momentum Sniper (+3% to +16%, pressing high >= 72%, skip post-dump wild range > 35% & 48h post-N1)
         elif 3.0 <= chg <= 16.0 and pos >= 0.72 and range_pct <= 35.0 and sym not in recent_n1_syms and check_shared_brain_block(sym, "BUY") is None:
@@ -623,8 +632,8 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
                 if len(c15) < 55:
                     continue
                 m15 = analyze_candles(c15)
-                # Confirm green 15m candle + volume surge >= 1.5x + RSI not overheated (50-72)
-                if m15["candle"]["close"] > m15["candle"]["open"] and 50.0 <= m15["rsi"] <= 72.0 and m15["vol_ratio"] >= 1.5:
+                # Confirm green 15m candle + volume surge >= n2_min_vol (from REAL_MODE_NEKAT DB profile) + RSI not overheated (50-72)
+                if m15["candle"]["close"] > m15["candle"]["open"] and 50.0 <= m15["rsi"] <= 72.0 and m15["vol_ratio"] >= n2_min_vol:
                     if second_chance:
                         if not (m15["vol_ratio"] >= 2.5 and c["pos"] >= 0.80 and 52.0 <= m15["rsi"] <= 66.0):
                             continue
@@ -655,7 +664,7 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
     # Confidence-based sizing: ALL-IN 100% on high-conviction A+ setups, HALF 50% when moderate/uncertain
     sl_dist_frac = abs(chosen["entry"] - chosen["sl"]) / max(chosen["entry"], 1e-9)
     sl_loss_frac = (sl_dist_frac + (FEE_ROUND_TRIP_PCT / 100.0)) * chosen["leverage"]
-    margin, size_tag = _calc_confidence_margin(nekat_bal, chosen["high_conv"], t_stats["pnl_today"], sl_loss_frac)
+    margin, size_tag = _calc_confidence_margin(nekat_bal * nekat_size_mult, chosen["high_conv"], t_stats["pnl_today"], sl_loss_frac)
     if margin < 5_000:
         return None
     if second_chance:

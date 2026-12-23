@@ -5,7 +5,7 @@ from typing import Any, Dict, List
 from db import get_conn, init_db
 from engine import analyze_candles, fetch_klines, load_config, ms_to_wib_iso
 from screener import EXCLUDED_BASES, fetch_24h_tickers
-from shared_brain import check_shared_brain_block, compile_shared_brain, load_shared_brain
+from shared_brain import check_shared_brain_block, compile_shared_brain, get_sim_learner_profile, load_shared_brain
 
 WIB = timezone(timedelta(hours=7))
 CAPITAL_IDR = 300_000.0
@@ -110,6 +110,8 @@ def init_moonshot_table() -> None:
 
 
 def _pick_candidates() -> Dict[str, List[Dict[str, Any]]]:
+    ms_prof = get_sim_learner_profile("MOONSHOT_LAB")
+    m4_min_pump = float(ms_prof.get("n1_min_pump_pct", 35.0))
     tickers = fetch_24h_tickers()
     explosive = []
     prebreak = []
@@ -145,8 +147,8 @@ def _pick_candidates() -> Dict[str, List[Dict[str, Any]]]:
         if 5.0 <= chg <= 22.0 and qvol >= 10_000_000 and pos >= 0.65 and rng <= 35.0:
             explosive.append({"symbol": sym, "price": last_p, "chg": chg, "vol_m": qvol / 1e6, "score": chg * 2 + rng + pos * 30})
 
-        # Over-pump short (Shared Lesson #12: raised from +30% to >= +35% where historical 15m/1y edge jumps sharply!)
-        if chg >= 35.0 and pos <= 0.85:
+        # Over-pump short (threshold read from MOONSHOT_LAB learner profile in trading_log.db, >= +35%)
+        if chg >= m4_min_pump and pos <= 0.85:
             overpump.append({"symbol": sym, "price": last_p, "chg": chg, "vol_m": qvol / 1e6, "score": chg * 2 + (1 - pos) * 50})
 
         # M6 Contrarian Anti-Rules: deliberately break our main rules to stress-test if hidden profit edge exists!
@@ -318,15 +320,15 @@ def evaluate_moonshots() -> List[Dict[str, Any]]:
     return closed_events
 
 
-def _confirm_15m_candle(symbol: str, direction: str, endpoints: List[str]) -> bool:
-    """FIX #3: Require 15m directional candle & RSI confirmation before opening any moonshot."""
+def _confirm_15m_candle(symbol: str, direction: str, endpoints: List[str], min_buy_vol: float = 1.0) -> bool:
+    """FIX #3: Require 15m directional candle, RSI, and MOONSHOT_LAB DB min_vol confirmation before opening."""
     try:
         candles = fetch_klines(symbol, "15m", endpoints, limit=60)
         m = analyze_candles(candles)
         c = m["candle"]
         rsi = m["rsi"]
         if direction == "BUY":
-            return c["close"] > c["open"] and c["close"] >= m["ema9"] and rsi < 68.0
+            return c["close"] > c["open"] and c["close"] >= m["ema9"] and rsi < 68.0 and m["vol_ratio"] >= min_buy_vol
         else:
             # Shared Lesson #14: require red rejection candle & 50 <= RSI <= 72 (don't short dumped bottoms or mid-rocket)
             return c["close"] < c["open"] and 50.0 <= rsi <= 72.0
@@ -359,13 +361,15 @@ def launch_missing_moonshots() -> List[Dict[str, Any]]:
             pick = None
             is_contrarian = exp["picker"] == "CONTRARIAN_ANTI_RULE"
             shared_brain = load_shared_brain()
+            ms_prof = get_sim_learner_profile("MOONSHOT_LAB")
+            ms_buy_vol = float(ms_prof.get("n2_min_vol_ratio", 1.30))
             for p in pool[:10]:
                 if p["symbol"] in used_syms:
                     continue
                 # M1-M5 read Shared Brain (never repeat another sim's SL/post-pump mistake); M6 intentionally tests anti-rules!
                 if not is_contrarian and check_shared_brain_block(p["symbol"], exp["direction"], brain=shared_brain) is not None:
                     continue
-                if is_contrarian or _confirm_15m_candle(p["symbol"], exp["direction"], eps):
+                if is_contrarian or _confirm_15m_candle(p["symbol"], exp["direction"], eps, min_buy_vol=ms_buy_vol):
                     pick = p
                     break
             # If no unique confirmed candidate exists right now, WAIT instead of duplicating!

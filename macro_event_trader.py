@@ -356,4 +356,4 @@ def run_macro_trigger() -> Dict[str, Any]:
 
 
 if __name__ == "__main__":
-    print(json.dumps(run_macro_trigger(), indent=2, ensure_ascii=False))
+    print(json.dumps(run_macro_trigger(), indent=2, ensure_ascii=False, default=str))

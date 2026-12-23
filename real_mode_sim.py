@@ -503,6 +503,34 @@ def _try_open_aman(cfg: Dict[str, Any], aman_bal: float, active_symbols: set) ->
     }
 
 
+def _get_recent_symbol_locks(cooldown_hours: float = 6.0, post_n1_hours: float = 48.0) -> Tuple[set, set]:
+    """Return (cooldown_syms closed within 6h, recent_n1_syms shorted via N1 within 48h)."""
+    now_dt = now_wib()
+    cooldown_syms = set()
+    recent_n1_syms = set()
+    with get_conn() as conn:
+        rows = conn.execute(
+            "SELECT symbol, setup_name, created_at_wib, exit_time_wib FROM real_mode_trades"
+        ).fetchall()
+    for r in rows:
+        sym = r["symbol"]
+        if r["exit_time_wib"]:
+            try:
+                ex_dt = datetime.fromisoformat(r["exit_time_wib"])
+                if (now_dt - ex_dt).total_seconds() <= cooldown_hours * 3600.0:
+                    cooldown_syms.add(sym)
+            except Exception:
+                pass
+        if r["setup_name"] and "N1_SHORT" in r["setup_name"] and r["created_at_wib"]:
+            try:
+                cr_dt = datetime.fromisoformat(r["created_at_wib"])
+                if (now_dt - cr_dt).total_seconds() <= post_n1_hours * 3600.0:
+                    recent_n1_syms.add(sym)
+            except Exception:
+                pass
+    return cooldown_syms, recent_n1_syms
+
+
 def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) -> Optional[Dict[str, Any]]:
     """Bucket 2 NEKAT (Lev 5x Sniper): Unlimited wins/day, Second-Chance A+ Only after 1 SL (HALF 50%), Hard Stop at 2 SL/day."""
     if nekat_bal < 20_000:
@@ -520,12 +548,13 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
 
     endpoints = cfg["binance_endpoints"]
     tickers = fetch_24h_tickers()
+    cooldown_syms, recent_n1_syms = _get_recent_symbol_locks(cooldown_hours=6.0, post_n1_hours=48.0)
     short_cands = []
     breakout_cands = []
 
     for t in tickers:
         sym = t.get("symbol", "")
-        if not sym.endswith("USDT") or sym in active_symbols:
+        if not sym.endswith("USDT") or sym in active_symbols or sym in cooldown_syms:
             continue
         base = sym[:-4]
         if base in EXCLUDED_BASES or base in LOW_RISK_UNIVERSE or base.endswith(("UP", "DOWN", "BULL", "BEAR")):
@@ -541,27 +570,28 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
         if last_p <= 0 or low_p <= 0 or high_p <= low_p or qvol < 10_000_000:
             continue
         pos = (last_p - low_p) / (high_p - low_p)
+        range_pct = ((high_p - low_p) / low_p) * 100.0
 
         # N1: Short Over-Pump Sniper (require >= +35% over-pump: 75.5%-80.4% red in 1y bank & 56.1% 15m edge vs 47.6% for +25..35%)
         if chg >= 35.0 and pos <= 0.85:
             short_cands.append({"symbol": sym, "chg": chg, "pos": pos, "qvol": qvol, "score": chg + (1.0 - pos) * 20.0})
-        # N2: Pre-Breakout Early Momentum Sniper (+3% to +16%, pressing high >= 72%)
-        elif 3.0 <= chg <= 16.0 and pos >= 0.72:
+        # N2: Pre-Breakout Early Momentum Sniper (+3% to +16%, pressing high >= 72%, skip post-dump wild range > 35% & 48h post-N1)
+        elif 3.0 <= chg <= 16.0 and pos >= 0.72 and range_pct <= 35.0 and sym not in recent_n1_syms:
             breakout_cands.append({"symbol": sym, "chg": chg, "pos": pos, "qvol": qvol, "score": pos * 40.0 + chg})
 
     short_cands.sort(key=lambda x: x["score"], reverse=True)
     breakout_cands.sort(key=lambda x: x["score"], reverse=True)
 
     chosen = None
-    # Priority 1: Check N1 Short Over-Pump Sniper first (highest historical winrate)
+    # Priority 1: Check N1 Short Over-Pump Sniper first (highest historical winrate; require 50 <= RSI15m <= 70)
     for c in short_cands[:6]:
         try:
             c15 = fetch_klines(c["symbol"], "15m", endpoints, limit=65)
             if len(c15) < 55:
                 continue
             m15 = analyze_candles(c15)
-            # Confirm red 15m candle & RSI <= 70 (exhaustion confirmed)
-            if m15["candle"]["close"] < m15["candle"]["open"] and m15["rsi"] <= 70.0 and m15["vol_ratio"] >= 1.1:
+            # Confirm red 15m candle & 50 <= RSI <= 70 (exhaustion confirmed, never short oversold dump bottom)
+            if m15["candle"]["close"] < m15["candle"]["open"] and 50.0 <= m15["rsi"] <= 70.0 and m15["vol_ratio"] >= 1.1:
                 if second_chance and not (c["chg"] >= 45.0 and c["pos"] <= 0.75 and m15["vol_ratio"] >= 1.5):
                     continue
                 entry = m15["candle"]["close"]

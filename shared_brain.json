@@ -1,6 +1,6 @@
 {
   "version": "1.1-unified-brain",
-  "compiled_at_wib": "2026-12-25T00:31:24+07:00",
+  "compiled_at_wib": "2026-12-25T01:01:50+07:00",
   "shared_parameters": {
     "min_volume_ratio": 1.3,
     "buy_threshold_adj": 0,
@@ -35,7 +35,7 @@
     },
     "MAIN_V33": {
       "sim_id": "MAIN_V33",
-      "updated_at_wib": "2026-12-25T00:30:59+07:00",
+      "updated_at_wib": "2026-12-25T01:01:18+07:00",
       "sample_trades": 50,
       "wins": 30,
       "losses": 20,
@@ -52,7 +52,7 @@
     },
     "MOONSHOT_LAB": {
       "sim_id": "MOONSHOT_LAB",
-      "updated_at_wib": "2026-12-25T00:30:59+07:00",
+      "updated_at_wib": "2026-12-25T01:01:18+07:00",
       "sample_trades": 40,
       "wins": 21,
       "losses": 19,
@@ -69,7 +69,7 @@
     },
     "REAL_MODE_AMAN": {
       "sim_id": "REAL_MODE_AMAN",
-      "updated_at_wib": "2026-12-25T00:30:59+07:00",
+      "updated_at_wib": "2026-12-25T01:01:18+07:00",
       "sample_trades": 7,
       "wins": 2,
       "losses": 5,
@@ -86,7 +86,7 @@
     },
     "REAL_MODE_NEKAT": {
       "sim_id": "REAL_MODE_NEKAT",
-      "updated_at_wib": "2026-12-25T00:30:59+07:00",
+      "updated_at_wib": "2026-12-25T01:01:18+07:00",
       "sample_trades": 24,
       "wins": 19,
       "losses": 5,
@@ -263,11 +263,11 @@
       "net_pnl_idr": -1203540.0
     },
     "M3_DEGEN_LEV20X_BREAKOUT": {
-      "closed": 27,
-      "wins": 12,
+      "closed": 28,
+      "wins": 13,
       "losses": 15,
-      "winrate_pct": 44.4,
-      "net_pnl_idr": -812490.0
+      "winrate_pct": 46.4,
+      "net_pnl_idr": -737790.0
     },
     "M4_CRASH_SHORT_LEV10X": {
       "closed": 25,

@@ -1,6 +1,6 @@
 {
   "version": "1.1-unified-brain",
-  "compiled_at_wib": "2026-12-24T18:31:13+07:00",
+  "compiled_at_wib": "2026-12-24T19:01:21+07:00",
   "shared_parameters": {
     "min_volume_ratio": 1.3,
     "buy_threshold_adj": 0,
@@ -35,11 +35,11 @@
     },
     "MAIN_V33": {
       "sim_id": "MAIN_V33",
-      "updated_at_wib": "2026-12-24T18:30:56+07:00",
+      "updated_at_wib": "2026-12-24T19:01:05+07:00",
       "sample_trades": 50,
-      "wins": 27,
-      "losses": 23,
-      "winrate_pct": 54.0,
+      "wins": 28,
+      "losses": 22,
+      "winrate_pct": 56.0,
       "min_vol_ratio": 1.3,
       "buy_score_adj": 0,
       "sell_score_adj": 0,
@@ -52,7 +52,7 @@
     },
     "MOONSHOT_LAB": {
       "sim_id": "MOONSHOT_LAB",
-      "updated_at_wib": "2026-12-24T18:30:56+07:00",
+      "updated_at_wib": "2026-12-24T19:01:05+07:00",
       "sample_trades": 40,
       "wins": 21,
       "losses": 19,
@@ -69,7 +69,7 @@
     },
     "REAL_MODE_AMAN": {
       "sim_id": "REAL_MODE_AMAN",
-      "updated_at_wib": "2026-12-24T18:30:56+07:00",
+      "updated_at_wib": "2026-12-24T19:01:05+07:00",
       "sample_trades": 7,
       "wins": 2,
       "losses": 5,
@@ -86,7 +86,7 @@
     },
     "REAL_MODE_NEKAT": {
       "sim_id": "REAL_MODE_NEKAT",
-      "updated_at_wib": "2026-12-24T18:30:56+07:00",
+      "updated_at_wib": "2026-12-24T19:01:05+07:00",
       "sample_trades": 23,
       "wins": 18,
       "losses": 5,
@@ -108,11 +108,12 @@
       "blocked_direction": "BUY",
       "rule_code": "POST_OVERPUMP_NO_BUY_48H",
       "source_sims": [
-        "MOONSHOT_M4"
+        "MOONSHOT_M4",
+        "MOONSHOT_M6_TRAP_RADAR"
       ],
       "starts_at_wib": "2026-12-24T03:31:11+07:00",
       "expires_at_wib": "2026-12-26T03:31:11+07:00",
-      "reason": "M4 Over-Pump Short mendeteksi lonjakan ekstrem DIAUSDT"
+      "reason": "M4 Over-Pump Short mendeteksi lonjakan ekstrem DIAUSDT | M6 membuktikan pisau jatuh DIAUSDT kena LIQUIDATED"
     },
     {
       "symbol": "STRKUSDT",
@@ -133,11 +134,12 @@
       "blocked_direction": "BUY",
       "rule_code": "POST_OVERPUMP_NO_BUY_48H",
       "source_sims": [
-        "MOONSHOT_M4"
+        "MOONSHOT_M4",
+        "MOONSHOT_M6_TRAP_RADAR"
       ],
       "starts_at_wib": "2026-12-24T03:31:11+07:00",
       "expires_at_wib": "2026-12-26T03:31:11+07:00",
-      "reason": "M4 Over-Pump Short mendeteksi lonjakan ekstrem DIAUSDT"
+      "reason": "M4 Over-Pump Short mendeteksi lonjakan ekstrem DIAUSDT | M6 membuktikan pisau jatuh DIAUSDT kena LIQUIDATED"
     },
     {
       "symbol": "STRKUSDT",
@@ -214,12 +216,11 @@
       "blocked_direction": "BUY",
       "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
       "source_sims": [
-        "M1",
-        "V33_1h"
+        "M1"
       ],
-      "starts_at_wib": "2026-12-21T18:59:59+07:00",
+      "starts_at_wib": "2026-12-22T15:29:59+07:00",
       "expires_at_wib": "2026-12-22T21:29:59+07:00",
-      "reason": "v3.3 1h LOSS (-8.1%, REVERSAL_MOMENTUM_KUAT) | M1 LOSS (-35.2%) di INITUSDT"
+      "reason": "M1 LOSS (-35.2%) di INITUSDT"
     },
     {
       "symbol": "HOMEUSDT",
@@ -275,11 +276,11 @@
       "net_pnl_idr": 386526.74
     },
     "MAIN_V33": {
-      "closed": 148,
-      "wins": 41,
+      "closed": 149,
+      "wins": 42,
       "losses": 107,
-      "winrate_pct": 27.7,
-      "net_pnl_pct": -124.77
+      "winrate_pct": 28.2,
+      "net_pnl_pct": -117.81
     },
     "M1_MOONSHOT_SPOT_3X": {
       "closed": 5,
@@ -317,11 +318,11 @@
       "net_pnl_idr": -5069820.0
     },
     "M6_CONTRARIAN_ANTI_RULES": {
-      "closed": 26,
+      "closed": 27,
       "wins": 9,
-      "losses": 17,
-      "winrate_pct": 34.6,
-      "net_pnl_idr": -1822890.0
+      "losses": 18,
+      "winrate_pct": 33.3,
+      "net_pnl_idr": -2122890.0
     }
   },
   "proven_lessons_catalog": [

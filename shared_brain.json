@@ -1,6 +1,6 @@
 {
   "version": "1.1-unified-brain",
-  "compiled_at_wib": "2026-12-24T23:34:08+07:00",
+  "compiled_at_wib": "2026-12-25T00:01:21+07:00",
   "shared_parameters": {
     "min_volume_ratio": 1.3,
     "buy_threshold_adj": 0,
@@ -35,11 +35,11 @@
     },
     "MAIN_V33": {
       "sim_id": "MAIN_V33",
-      "updated_at_wib": "2026-12-24T23:33:46+07:00",
+      "updated_at_wib": "2026-12-25T00:01:03+07:00",
       "sample_trades": 50,
-      "wins": 28,
-      "losses": 22,
-      "winrate_pct": 56.0,
+      "wins": 30,
+      "losses": 20,
+      "winrate_pct": 60.0,
       "min_vol_ratio": 1.3,
       "buy_score_adj": 0,
       "sell_score_adj": 0,
@@ -52,7 +52,7 @@
     },
     "MOONSHOT_LAB": {
       "sim_id": "MOONSHOT_LAB",
-      "updated_at_wib": "2026-12-24T23:33:46+07:00",
+      "updated_at_wib": "2026-12-25T00:01:03+07:00",
       "sample_trades": 40,
       "wins": 21,
       "losses": 19,
@@ -69,7 +69,7 @@
     },
     "REAL_MODE_AMAN": {
       "sim_id": "REAL_MODE_AMAN",
-      "updated_at_wib": "2026-12-24T23:33:46+07:00",
+      "updated_at_wib": "2026-12-25T00:01:03+07:00",
       "sample_trades": 7,
       "wins": 2,
       "losses": 5,
@@ -86,7 +86,7 @@
     },
     "REAL_MODE_NEKAT": {
       "sim_id": "REAL_MODE_NEKAT",
-      "updated_at_wib": "2026-12-24T23:33:46+07:00",
+      "updated_at_wib": "2026-12-25T00:01:03+07:00",
       "sample_trades": 24,
       "wins": 19,
       "losses": 5,
@@ -231,17 +231,6 @@
       "starts_at_wib": "2026-12-22T09:29:59+07:00",
       "expires_at_wib": "2026-12-22T15:29:59+07:00",
       "reason": "Real-Mode NEKAT COT_LOSS (-13.6%) di NVDABUSDT"
-    },
-    {
-      "symbol": "BTCUSDT",
-      "blocked_direction": "SELL",
-      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
-      "source_sims": [
-        "V33_15m"
-      ],
-      "starts_at_wib": "2026-12-21T23:59:59+07:00",
-      "expires_at_wib": "2026-12-22T05:59:59+07:00",
-      "reason": "v3.3 15m LOSS (-0.9%, TREND_BERUBAH)"
     }
   ],
   "sim_scoreboard": {
@@ -253,11 +242,11 @@
       "net_pnl_idr": 504349.28
     },
     "MAIN_V33": {
-      "closed": 149,
-      "wins": 42,
+      "closed": 151,
+      "wins": 44,
       "losses": 107,
-      "winrate_pct": 28.2,
-      "net_pnl_pct": -117.81
+      "winrate_pct": 29.1,
+      "net_pnl_pct": -109.83
     },
     "M1_MOONSHOT_SPOT_3X": {
       "closed": 5,

@@ -1,6 +1,6 @@
 {
   "version": "1.1-unified-brain",
-  "compiled_at_wib": "2026-12-25T22:01:21+07:00",
+  "compiled_at_wib": "2026-12-25T22:31:32+07:00",
   "shared_parameters": {
     "min_volume_ratio": 1.3,
     "buy_threshold_adj": 0,
@@ -35,7 +35,7 @@
     },
     "MAIN_V33": {
       "sim_id": "MAIN_V33",
-      "updated_at_wib": "2026-12-25T22:01:04+07:00",
+      "updated_at_wib": "2026-12-25T22:31:03+07:00",
       "sample_trades": 50,
       "wins": 29,
       "losses": 21,
@@ -52,7 +52,7 @@
     },
     "MOONSHOT_LAB": {
       "sim_id": "MOONSHOT_LAB",
-      "updated_at_wib": "2026-12-25T22:01:04+07:00",
+      "updated_at_wib": "2026-12-25T22:31:03+07:00",
       "sample_trades": 40,
       "wins": 23,
       "losses": 17,
@@ -69,7 +69,7 @@
     },
     "REAL_MODE_AMAN": {
       "sim_id": "REAL_MODE_AMAN",
-      "updated_at_wib": "2026-12-25T22:01:04+07:00",
+      "updated_at_wib": "2026-12-25T22:31:03+07:00",
       "sample_trades": 7,
       "wins": 2,
       "losses": 5,
@@ -86,7 +86,7 @@
     },
     "REAL_MODE_NEKAT": {
       "sim_id": "REAL_MODE_NEKAT",
-      "updated_at_wib": "2026-12-25T22:01:04+07:00",
+      "updated_at_wib": "2026-12-25T22:31:03+07:00",
       "sample_trades": 25,
       "wins": 20,
       "losses": 5,
@@ -103,6 +103,17 @@
     }
   },
   "active_coin_bans": [
+    {
+      "symbol": "ENAUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
+      "source_sims": [
+        "REAL_MODE_NEKAT"
+      ],
+      "starts_at_wib": "2026-12-25T22:29:59+07:00",
+      "expires_at_wib": "2026-12-26T04:29:59+07:00",
+      "reason": "Real-Mode NEKAT COT_LOSS (-17.2%) di ENAUSDT"
+    },
     {
       "symbol": "DIAUSDT",
       "blocked_direction": "BUY",
@@ -128,6 +139,17 @@
     }
   ],
   "recent_ban_windows_72h": [
+    {
+      "symbol": "ENAUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
+      "source_sims": [
+        "REAL_MODE_NEKAT"
+      ],
+      "starts_at_wib": "2026-12-25T22:29:59+07:00",
+      "expires_at_wib": "2026-12-26T04:29:59+07:00",
+      "reason": "Real-Mode NEKAT COT_LOSS (-17.2%) di ENAUSDT"
+    },
     {
       "symbol": "DIAUSDT",
       "blocked_direction": "BUY",
@@ -199,11 +221,11 @@
   ],
   "sim_scoreboard": {
     "REAL_MODE_300K": {
-      "closed": 32,
+      "closed": 33,
       "wins": 22,
-      "losses": 10,
-      "winrate_pct": 68.8,
-      "net_pnl_idr": 543454.09
+      "losses": 11,
+      "winrate_pct": 66.7,
+      "net_pnl_idr": 483014.81
     },
     "MAIN_V33": {
       "closed": 155,

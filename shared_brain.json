@@ -1,6 +1,6 @@
 {
   "version": "1.1-unified-brain",
-  "compiled_at_wib": "2026-12-25T23:31:26+07:00",
+  "compiled_at_wib": "2026-12-25T23:38:35+07:00",
   "shared_parameters": {
     "min_volume_ratio": 1.3,
     "buy_threshold_adj": 0,
@@ -35,7 +35,7 @@
     },
     "MAIN_V33": {
       "sim_id": "MAIN_V33",
-      "updated_at_wib": "2026-12-25T23:31:01+07:00",
+      "updated_at_wib": "2026-12-25T23:38:16+07:00",
       "sample_trades": 50,
       "wins": 29,
       "losses": 21,
@@ -52,11 +52,11 @@
     },
     "MOONSHOT_LAB": {
       "sim_id": "MOONSHOT_LAB",
-      "updated_at_wib": "2026-12-25T23:31:01+07:00",
+      "updated_at_wib": "2026-12-25T23:38:16+07:00",
       "sample_trades": 40,
-      "wins": 23,
-      "losses": 17,
-      "winrate_pct": 57.5,
+      "wins": 22,
+      "losses": 18,
+      "winrate_pct": 55.0,
       "min_vol_ratio": 1.3,
       "buy_score_adj": 0,
       "sell_score_adj": 0,
@@ -65,11 +65,11 @@
       "aman_min_vol_ratio": 1.3,
       "size_multiplier": 1.0,
       "direction_bias": "BOTH",
-      "notes": "Moonshot M1-M4 (23W/17L=57.5%, M4=67%, BUY=54%) -> M4>=35%, BUY Vol>=1.30x, bias=BOTH."
+      "notes": "Moonshot M1-M4 (22W/18L=55.0%, M4=67%, BUY=50%) -> M4>=35%, BUY Vol>=1.30x, bias=BOTH."
     },
     "REAL_MODE_AMAN": {
       "sim_id": "REAL_MODE_AMAN",
-      "updated_at_wib": "2026-12-25T23:31:01+07:00",
+      "updated_at_wib": "2026-12-25T23:38:16+07:00",
       "sample_trades": 7,
       "wins": 2,
       "losses": 5,
@@ -86,7 +86,7 @@
     },
     "REAL_MODE_NEKAT": {
       "sim_id": "REAL_MODE_NEKAT",
-      "updated_at_wib": "2026-12-25T23:31:01+07:00",
+      "updated_at_wib": "2026-12-25T23:38:16+07:00",
       "sample_trades": 26,
       "wins": 20,
       "losses": 6,

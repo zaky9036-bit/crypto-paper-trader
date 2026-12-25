@@ -1,6 +1,6 @@
 {
   "version": "1.1-unified-brain",
-  "compiled_at_wib": "2026-12-25T23:38:35+07:00",
+  "compiled_at_wib": "2026-12-26T00:01:35+07:00",
   "shared_parameters": {
     "min_volume_ratio": 1.3,
     "buy_threshold_adj": 0,
@@ -35,7 +35,7 @@
     },
     "MAIN_V33": {
       "sim_id": "MAIN_V33",
-      "updated_at_wib": "2026-12-25T23:38:16+07:00",
+      "updated_at_wib": "2026-12-26T00:01:09+07:00",
       "sample_trades": 50,
       "wins": 29,
       "losses": 21,
@@ -52,7 +52,7 @@
     },
     "MOONSHOT_LAB": {
       "sim_id": "MOONSHOT_LAB",
-      "updated_at_wib": "2026-12-25T23:38:16+07:00",
+      "updated_at_wib": "2026-12-26T00:01:09+07:00",
       "sample_trades": 40,
       "wins": 22,
       "losses": 18,
@@ -69,7 +69,7 @@
     },
     "REAL_MODE_AMAN": {
       "sim_id": "REAL_MODE_AMAN",
-      "updated_at_wib": "2026-12-25T23:38:16+07:00",
+      "updated_at_wib": "2026-12-26T00:01:09+07:00",
       "sample_trades": 7,
       "wins": 2,
       "losses": 5,
@@ -86,7 +86,7 @@
     },
     "REAL_MODE_NEKAT": {
       "sim_id": "REAL_MODE_NEKAT",
-      "updated_at_wib": "2026-12-25T23:38:16+07:00",
+      "updated_at_wib": "2026-12-26T00:01:09+07:00",
       "sample_trades": 26,
       "wins": 20,
       "losses": 6,
@@ -113,6 +113,17 @@
       "starts_at_wib": "2026-12-25T23:01:07+07:00",
       "expires_at_wib": "2026-12-27T23:01:07+07:00",
       "reason": "M4 Over-Pump Short mendeteksi lonjakan ekstrem CATIUSDT"
+    },
+    {
+      "symbol": "CATIUSDT",
+      "blocked_direction": "SELL",
+      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
+      "source_sims": [
+        "M4"
+      ],
+      "starts_at_wib": "2026-12-25T23:59:59+07:00",
+      "expires_at_wib": "2026-12-26T05:59:59+07:00",
+      "reason": "M4 LIQUIDATED (-100.0%) di CATIUSDT"
     },
     {
       "symbol": "SOXSBUSDT",
@@ -171,6 +182,17 @@
       "starts_at_wib": "2026-12-25T23:01:07+07:00",
       "expires_at_wib": "2026-12-27T23:01:07+07:00",
       "reason": "M4 Over-Pump Short mendeteksi lonjakan ekstrem CATIUSDT"
+    },
+    {
+      "symbol": "CATIUSDT",
+      "blocked_direction": "SELL",
+      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
+      "source_sims": [
+        "M4"
+      ],
+      "starts_at_wib": "2026-12-25T23:59:59+07:00",
+      "expires_at_wib": "2026-12-26T05:59:59+07:00",
+      "reason": "M4 LIQUIDATED (-100.0%) di CATIUSDT"
     },
     {
       "symbol": "SOXSBUSDT",
@@ -289,11 +311,11 @@
       "net_pnl_idr": -658770.0
     },
     "M4_CRASH_SHORT_LEV10X": {
-      "closed": 25,
+      "closed": 26,
       "wins": 17,
-      "losses": 8,
-      "winrate_pct": 68.0,
-      "net_pnl_idr": 2252760.0
+      "losses": 9,
+      "winrate_pct": 65.4,
+      "net_pnl_idr": 1952760.0
     },
     "M5_ALLIN_LOTTERY_50X": {
       "closed": 53,

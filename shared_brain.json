@@ -1,6 +1,6 @@
 {
   "version": "1.1-unified-brain",
-  "compiled_at_wib": "2026-12-26T08:31:14+07:00",
+  "compiled_at_wib": "2026-12-26T08:50:07+07:00",
   "shared_parameters": {
     "min_volume_ratio": 1.3,
     "buy_threshold_adj": 0,
@@ -35,7 +35,7 @@
     },
     "MAIN_V33": {
       "sim_id": "MAIN_V33",
-      "updated_at_wib": "2026-12-26T08:30:52+07:00",
+      "updated_at_wib": "2026-12-26T08:49:44+07:00",
       "sample_trades": 50,
       "wins": 29,
       "losses": 21,
@@ -52,7 +52,7 @@
     },
     "MOONSHOT_LAB": {
       "sim_id": "MOONSHOT_LAB",
-      "updated_at_wib": "2026-12-26T08:30:52+07:00",
+      "updated_at_wib": "2026-12-26T08:49:44+07:00",
       "sample_trades": 40,
       "wins": 21,
       "losses": 19,
@@ -69,7 +69,7 @@
     },
     "REAL_MODE_AMAN": {
       "sim_id": "REAL_MODE_AMAN",
-      "updated_at_wib": "2026-12-26T08:30:52+07:00",
+      "updated_at_wib": "2026-12-26T08:49:44+07:00",
       "sample_trades": 7,
       "wins": 2,
       "losses": 5,
@@ -86,11 +86,11 @@
     },
     "REAL_MODE_NEKAT": {
       "sim_id": "REAL_MODE_NEKAT",
-      "updated_at_wib": "2026-12-26T08:30:52+07:00",
-      "sample_trades": 26,
-      "wins": 20,
+      "updated_at_wib": "2026-12-26T08:49:44+07:00",
+      "sample_trades": 27,
+      "wins": 21,
       "losses": 6,
-      "winrate_pct": 76.9,
+      "winrate_pct": 77.8,
       "min_vol_ratio": 1.5,
       "buy_score_adj": 0,
       "sell_score_adj": 0,
@@ -99,7 +99,7 @@
       "aman_min_vol_ratio": 1.3,
       "size_multiplier": 1.0,
       "direction_bias": "BOTH",
-      "notes": "NEKAT (20W/6L=76.9%, N1=71%, N2=79%) -> N1>=35%, N2 Vol>=1.50x, size=1.0x."
+      "notes": "NEKAT (21W/6L=77.8%, N1=71%, N2=80%) -> N1>=35%, N2 Vol>=1.50x, size=1.0x."
     }
   },
   "active_coin_bans": [

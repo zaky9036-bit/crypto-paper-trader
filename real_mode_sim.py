@@ -220,10 +220,34 @@ def _evaluate_open_real_trades(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
                 peak_roi = best_move_pct
 
             # 4. Progressive Tightening Trailing + Live Chart Continuation Analysis
-            #    - AMAN activates at peak >= +1.8%; NEKAT activates at peak >= +20.0%
+            #    - AMAN activates at peak >= +1.8%; NEKAT activates Early Profit-Lock at +12%/+16% & full trail at +20.0%
             #    - Giveback tightens as profit climbs: <70% -> 50% | >=70% -> 20% | >=100% -> 10% | >=150% -> 5% | >=200% -> 1%
             trail_trigger = 1.8 if bucket == "AMAN" else 20.0
-            if peak_roi >= trail_trigger:
+            if bucket == "NEKAT" and 12.0 <= peak_roi < 20.0:
+                if peak_roi >= 16.0:
+                    emergency_roi = 8.0
+                    soft_floor_roi = 10.0
+                    shield_label = "Early Profit-Lock +16%"
+                else:
+                    emergency_roi = 3.0
+                    soft_floor_roi = 6.0
+                    shield_label = "Early Profit-Lock +12%"
+
+                emerg_move = (emergency_roi / lev) / 100.0
+                emerg_p = entry * (1.0 + emerg_move) if direction == "BUY" else entry * (1.0 - emerg_move)
+                if (direction == "BUY" and emerg_p > active_sl) or (direction == "SELL" and emerg_p < active_sl):
+                    active_sl = emerg_p
+
+                if cur_roi <= soft_floor_roi and not _momentum_still_alive(closes_so_far, direction):
+                    outcome = "TRAIL_WIN"
+                    exit_price = c["close"]
+                    exit_time = ms_to_wib_iso(c["close_time"])
+                    exit_note = (
+                        f"{shield_label} Cut (momentum melemah): puncak +{peak_roi:.1f}% -> "
+                        f"kunci +{cur_roi:.1f}% (batas +{soft_floor_roi:.0f}%)"
+                    )
+                    break
+            elif peak_roi >= trail_trigger:
                 giveback_pct, keep_ratio, hard_ratio = _progressive_trail_params(peak_roi)
                 soft_floor_roi = peak_roi * keep_ratio
                 emergency_roi = max(peak_roi * hard_ratio, 0.35 if bucket == "AMAN" else 5.0)

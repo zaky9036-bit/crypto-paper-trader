@@ -1,6 +1,6 @@
 {
   "version": "1.1-unified-brain",
-  "compiled_at_wib": "2026-12-26T21:31:19+07:00",
+  "compiled_at_wib": "2026-12-26T22:01:20+07:00",
   "shared_parameters": {
     "min_volume_ratio": 1.3,
     "buy_threshold_adj": 0,
@@ -35,7 +35,7 @@
     },
     "MAIN_V33": {
       "sim_id": "MAIN_V33",
-      "updated_at_wib": "2026-12-26T21:30:55+07:00",
+      "updated_at_wib": "2026-12-26T22:00:57+07:00",
       "sample_trades": 50,
       "wins": 28,
       "losses": 22,
@@ -52,7 +52,7 @@
     },
     "MOONSHOT_LAB": {
       "sim_id": "MOONSHOT_LAB",
-      "updated_at_wib": "2026-12-26T21:30:55+07:00",
+      "updated_at_wib": "2026-12-26T22:00:57+07:00",
       "sample_trades": 40,
       "wins": 20,
       "losses": 20,
@@ -69,7 +69,7 @@
     },
     "REAL_MODE_AMAN": {
       "sim_id": "REAL_MODE_AMAN",
-      "updated_at_wib": "2026-12-26T21:30:55+07:00",
+      "updated_at_wib": "2026-12-26T22:00:57+07:00",
       "sample_trades": 7,
       "wins": 2,
       "losses": 5,
@@ -86,7 +86,7 @@
     },
     "REAL_MODE_NEKAT": {
       "sim_id": "REAL_MODE_NEKAT",
-      "updated_at_wib": "2026-12-26T21:30:55+07:00",
+      "updated_at_wib": "2026-12-26T22:00:57+07:00",
       "sample_trades": 27,
       "wins": 21,
       "losses": 6,
@@ -132,12 +132,13 @@
       "rule_code": "MULTI_SIM_TOXIC_24H",
       "source_sims": [
         "M3",
-        "M3+V33_15m",
-        "V33_15m"
+        "M3+V33_15m+V33_1h",
+        "V33_15m",
+        "V33_1h"
       ],
       "starts_at_wib": "2026-12-26T00:29:59+07:00",
-      "expires_at_wib": "2026-12-27T17:29:59+07:00",
-      "reason": "M3 LIQUIDATED (-100.0%) di HOMEUSDT | v3.3 15m LOSS (-5.1%, TREND_BERUBAH) | 2x LOSS lintas simulasi (M3+V33_15m) pada HOMEUSDT BUY dalam 24j"
+      "expires_at_wib": "2026-12-27T21:59:59+07:00",
+      "reason": "v3.3 15m LOSS (-5.1%, TREND_BERUBAH) | v3.3 1h LOSS (-9.1%, TREND_BERUBAH) | 3x LOSS lintas simulasi (M3+V33_15m+V33_1h) pada HOMEUSDT BUY dalam 24j"
     },
     {
       "symbol": "ZECUSDT",
@@ -182,12 +183,13 @@
       "rule_code": "MULTI_SIM_TOXIC_24H",
       "source_sims": [
         "M3",
-        "M3+V33_15m",
-        "V33_15m"
+        "M3+V33_15m+V33_1h",
+        "V33_15m",
+        "V33_1h"
       ],
       "starts_at_wib": "2026-12-26T00:29:59+07:00",
-      "expires_at_wib": "2026-12-27T17:29:59+07:00",
-      "reason": "M3 LIQUIDATED (-100.0%) di HOMEUSDT | v3.3 15m LOSS (-5.1%, TREND_BERUBAH) | 2x LOSS lintas simulasi (M3+V33_15m) pada HOMEUSDT BUY dalam 24j"
+      "expires_at_wib": "2026-12-27T21:59:59+07:00",
+      "reason": "v3.3 15m LOSS (-5.1%, TREND_BERUBAH) | v3.3 1h LOSS (-9.1%, TREND_BERUBAH) | 3x LOSS lintas simulasi (M3+V33_15m+V33_1h) pada HOMEUSDT BUY dalam 24j"
     },
     {
       "symbol": "ZECUSDT",
@@ -290,11 +292,11 @@
       "net_pnl_idr": 505441.64
     },
     "MAIN_V33": {
-      "closed": 157,
+      "closed": 158,
       "wins": 46,
-      "losses": 111,
-      "winrate_pct": 29.3,
-      "net_pnl_pct": -119.89
+      "losses": 112,
+      "winrate_pct": 29.1,
+      "net_pnl_pct": -129.0
     },
     "M1_MOONSHOT_SPOT_3X": {
       "closed": 6,

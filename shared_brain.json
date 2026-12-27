@@ -1,6 +1,6 @@
 {
   "version": "1.1-unified-brain",
-  "compiled_at_wib": "2026-12-27T14:31:04+07:00",
+  "compiled_at_wib": "2026-12-27T15:01:11+07:00",
   "shared_parameters": {
     "min_volume_ratio": 1.3,
     "buy_threshold_adj": 0,
@@ -35,7 +35,7 @@
     },
     "MAIN_V33": {
       "sim_id": "MAIN_V33",
-      "updated_at_wib": "2026-12-27T14:30:49+07:00",
+      "updated_at_wib": "2026-12-27T15:00:51+07:00",
       "sample_trades": 50,
       "wins": 28,
       "losses": 22,
@@ -52,7 +52,7 @@
     },
     "MOONSHOT_LAB": {
       "sim_id": "MOONSHOT_LAB",
-      "updated_at_wib": "2026-12-27T14:30:49+07:00",
+      "updated_at_wib": "2026-12-27T15:00:51+07:00",
       "sample_trades": 40,
       "wins": 20,
       "losses": 20,
@@ -69,7 +69,7 @@
     },
     "REAL_MODE_AMAN": {
       "sim_id": "REAL_MODE_AMAN",
-      "updated_at_wib": "2026-12-27T14:30:49+07:00",
+      "updated_at_wib": "2026-12-27T15:00:51+07:00",
       "sample_trades": 7,
       "wins": 2,
       "losses": 5,
@@ -86,11 +86,11 @@
     },
     "REAL_MODE_NEKAT": {
       "sim_id": "REAL_MODE_NEKAT",
-      "updated_at_wib": "2026-12-27T14:30:49+07:00",
-      "sample_trades": 27,
-      "wins": 21,
+      "updated_at_wib": "2026-12-27T15:00:51+07:00",
+      "sample_trades": 28,
+      "wins": 22,
       "losses": 6,
-      "winrate_pct": 77.8,
+      "winrate_pct": 78.6,
       "min_vol_ratio": 1.5,
       "buy_score_adj": 0,
       "sell_score_adj": 0,
@@ -99,7 +99,7 @@
       "aman_min_vol_ratio": 1.3,
       "size_multiplier": 1.0,
       "direction_bias": "BOTH",
-      "notes": "NEKAT (21W/6L=77.8%, N1=71%, N2=80%) -> N1>=35%, N2 Vol>=1.50x, size=1.0x."
+      "notes": "NEKAT (22W/6L=78.6%, N1=71%, N2=81%) -> N1>=35%, N2 Vol>=1.50x, size=1.0x."
     }
   },
   "active_coin_bans": [
@@ -240,12 +240,11 @@
       "blocked_direction": "BUY",
       "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
       "source_sims": [
-        "M2",
         "V33_15m"
       ],
-      "starts_at_wib": "2026-12-24T14:59:59+07:00",
+      "starts_at_wib": "2026-12-25T13:14:59+07:00",
       "expires_at_wib": "2026-12-25T19:14:59+07:00",
-      "reason": "M2 LOSS (-23.8%) di STRKUSDT | v3.3 15m LOSS (-2.5%, REVERSAL_MOMENTUM_KUAT)"
+      "reason": "v3.3 15m LOSS (-2.5%, REVERSAL_MOMENTUM_KUAT)"
     },
     {
       "symbol": "DIAUSDT",

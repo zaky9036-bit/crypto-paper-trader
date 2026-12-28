@@ -1,6 +1,6 @@
 {
   "version": "1.1-unified-brain",
-  "compiled_at_wib": "2026-12-29T01:01:26+07:00",
+  "compiled_at_wib": "2026-12-29T01:31:20+07:00",
   "shared_parameters": {
     "min_volume_ratio": 1.3,
     "buy_threshold_adj": 0,
@@ -35,7 +35,7 @@
     },
     "MAIN_V33": {
       "sim_id": "MAIN_V33",
-      "updated_at_wib": "2026-12-29T01:01:03+07:00",
+      "updated_at_wib": "2026-12-29T01:30:57+07:00",
       "sample_trades": 50,
       "wins": 23,
       "losses": 27,
@@ -52,7 +52,7 @@
     },
     "MOONSHOT_LAB": {
       "sim_id": "MOONSHOT_LAB",
-      "updated_at_wib": "2026-12-29T01:01:03+07:00",
+      "updated_at_wib": "2026-12-29T01:30:57+07:00",
       "sample_trades": 40,
       "wins": 20,
       "losses": 20,
@@ -69,7 +69,7 @@
     },
     "REAL_MODE_AMAN": {
       "sim_id": "REAL_MODE_AMAN",
-      "updated_at_wib": "2026-12-29T01:01:03+07:00",
+      "updated_at_wib": "2026-12-29T01:30:57+07:00",
       "sample_trades": 7,
       "wins": 2,
       "losses": 5,
@@ -86,7 +86,7 @@
     },
     "REAL_MODE_NEKAT": {
       "sim_id": "REAL_MODE_NEKAT",
-      "updated_at_wib": "2026-12-29T01:01:03+07:00",
+      "updated_at_wib": "2026-12-29T01:30:57+07:00",
       "sample_trades": 28,
       "wins": 22,
       "losses": 6,
@@ -103,6 +103,19 @@
     }
   },
   "active_coin_bans": [
+    {
+      "symbol": "HOMEUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "POST_OVERPUMP_NO_BUY_48H",
+      "source_sims": [
+        "REAL_MODE_NEKAT",
+        "V33_15m",
+        "V33_1h"
+      ],
+      "starts_at_wib": "2026-12-26T17:29:59+07:00",
+      "expires_at_wib": "2026-12-31T01:31:17+07:00",
+      "reason": "v3.3 15m LOSS (-5.1%, TREND_BERUBAH) | v3.3 1h LOSS (-9.1%, TREND_BERUBAH) | Real-Mode N1 Short Over-Pump pada HOMEUSDT"
+    },
     {
       "symbol": "BANKUSDT",
       "blocked_direction": "BUY",
@@ -138,6 +151,19 @@
     }
   ],
   "recent_ban_windows_72h": [
+    {
+      "symbol": "HOMEUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "POST_OVERPUMP_NO_BUY_48H",
+      "source_sims": [
+        "REAL_MODE_NEKAT",
+        "V33_15m",
+        "V33_1h"
+      ],
+      "starts_at_wib": "2026-12-26T17:29:59+07:00",
+      "expires_at_wib": "2026-12-31T01:31:17+07:00",
+      "reason": "v3.3 15m LOSS (-5.1%, TREND_BERUBAH) | v3.3 1h LOSS (-9.1%, TREND_BERUBAH) | Real-Mode N1 Short Over-Pump pada HOMEUSDT"
+    },
     {
       "symbol": "BANKUSDT",
       "blocked_direction": "BUY",
@@ -227,18 +253,6 @@
       "starts_at_wib": "2026-12-26T17:59:59+07:00",
       "expires_at_wib": "2026-12-28T02:59:59+07:00",
       "reason": "M2 LOSS (-20.2%) di ZECUSDT | v3.3 1h LOSS (-1.9%, TREND_BERUBAH)"
-    },
-    {
-      "symbol": "HOMEUSDT",
-      "blocked_direction": "BUY",
-      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
-      "source_sims": [
-        "V33_15m",
-        "V33_1h"
-      ],
-      "starts_at_wib": "2026-12-26T17:29:59+07:00",
-      "expires_at_wib": "2026-12-27T03:59:59+07:00",
-      "reason": "v3.3 15m LOSS (-5.1%, TREND_BERUBAH) | v3.3 1h LOSS (-9.1%, TREND_BERUBAH)"
     },
     {
       "symbol": "SUPERUSDT",

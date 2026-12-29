@@ -353,27 +353,49 @@ def _evaluate_open_real_trades(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
     return closed_events
 
 
+_STOCK_ETF_BASES = {
+    "SOXS", "SOXL", "OPENAI", "NVDAB", "TSLAB", "AAPLB", "SPCXB", "ANTB",
+    "METAB", "AMZNB", "GOOGLB", "MSFTB", "COINB", "MSTRB", "SOXLB", "SOXSB",
+}
+
+
+def _is_stock_etf_token(base: str) -> bool:
+    if base in _STOCK_ETF_BASES:
+        return True
+    if len(base) >= 4 and base.endswith("B") and base[:-1] in {
+        "NVDA", "TSLA", "AAPL", "SPCX", "ANT", "META", "AMZN", "GOOGL", "MSFT", "COIN", "MSTR", "SOXL", "SOXS", "QQQ", "SPY"
+    }:
+        return True
+    return False
+
+
 def _calc_confidence_margin(
     bucket_bal: float,
     high_conviction: bool,
     pnl_today: float,
     sl_loss_fraction_on_margin: float,
+    bucket: str = "AMAN",
 ) -> Tuple[float, str]:
     """
     Confidence-Based Position Sizing (User Real-Mode Rule):
-    - High Conviction (YAKIN / A+ Kuat): ALL-IN 100% of bucket balance.
-    - Moderate / Uncertain (RAGU / B+): HALF 50% of bucket balance.
-    - If already profitable today (pnl_today > 0), optionally cap risk to <= 80% of today's profit
-      ONLY when it still leaves >= 25% of bucket balance (prevents tiny Rp 1,500 deadlock!).
+    - NEKAT 5x: capped at 25% (Standar) / 35% (Yakin A+) — no more ALL-IN 100% wipeouts!
+    - AMAN 1x: 100% on high conviction, 50% on moderate.
+    - If already profitable today (pnl_today > 0), optionally cap risk to <= 80% of today's profit.
     """
-    base_frac = 1.0 if high_conviction else 0.50
+    if bucket == "NEKAT":
+        base_frac = 0.35 if high_conviction else 0.25
+        tag = "CAP 35% (Yakin A+)" if high_conviction else "CAP 25% (Standar)"
+        min_lock_frac = 0.15
+    else:
+        base_frac = 1.0 if high_conviction else 0.50
+        tag = "ALL-IN 100% (Yakin A+)" if high_conviction else "HALF 50% (Ragu/Standar)"
+        min_lock_frac = 0.25
     margin = bucket_bal * base_frac
-    tag = "ALL-IN 100% (Yakin A+)" if high_conviction else "HALF 50% (Ragu/Standar)"
 
     if pnl_today > 0:
         max_loss_idr = pnl_today * 0.80
         profit_lock_margin = max_loss_idr / max(sl_loss_fraction_on_margin, 0.005)
-        if profit_lock_margin >= bucket_bal * 0.25 and profit_lock_margin < margin:
+        if profit_lock_margin >= bucket_bal * min_lock_frac and profit_lock_margin < margin:
             margin = profit_lock_margin
             tag += f" + ProfitLock80% (pnlToday=+Rp{pnl_today:,.0f})"
 
@@ -592,10 +614,10 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
 
     today_str = dt_now.strftime("%Y-%m-%d")
     t_stats = _today_stats("NEKAT", today_str)
-    # Hard Stop after 2 SL today; after 1 SL allow only ultra-strict ~80%-class A+ setup at HALF 50%
-    if t_stats["losses"] >= 2:
+    # Pure Daily Kill-Switch: 1x LOSS on NEKAT = STOP for the rest of the day (no SecondChanceA+)
+    if t_stats["losses"] >= 1:
         return None
-    second_chance = t_stats["losses"] == 1
+    second_chance = False
     nekat_prof = get_sim_learner_profile("REAL_MODE_NEKAT")
     n1_min_pump = float(nekat_prof.get("n1_min_pump_pct", 35.0))
     n2_min_vol = float(nekat_prof.get("n2_min_vol_ratio", 1.50))
@@ -612,7 +634,7 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
         if not sym.endswith("USDT") or sym in active_symbols or sym in cooldown_syms:
             continue
         base = sym[:-4]
-        if base in EXCLUDED_BASES or base in LOW_RISK_UNIVERSE or base.endswith(("UP", "DOWN", "BULL", "BEAR")):
+        if base in EXCLUDED_BASES or base in LOW_RISK_UNIVERSE or _is_stock_etf_token(base) or base.endswith(("UP", "DOWN", "BULL", "BEAR")):
             continue
         try:
             last_p = float(t["lastPrice"])
@@ -651,6 +673,7 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
                     continue
                 entry = m15["candle"]["close"]
                 high_conv = False if second_chance else (c["chg"] >= 45.0 and m15["vol_ratio"] >= 1.3)
+                sl_mult = 1.065 if c["chg"] >= 45.0 else 1.05
                 chosen = {
                     "setup": "NEKAT_N1_SHORT_OVERPUMP_5X",
                     "symbol": c["symbol"],
@@ -659,7 +682,7 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
                     "high_conv": high_conv,
                     "entry": entry,
                     "tp": entry * 0.50,   # -50% spot = +250% ROI ceiling (let progressive trail ride 70/100/150/200%+!)
-                    "sl": entry * 1.05,   # +5% spot = -25% ROI margin (strict SL, far from -18% liq)
+                    "sl": entry * sl_mult,   # +5% (+6.5% for >=+45% wild pumps to survive stop-hunt wicks)
                     "entry_ms": m15["candle"]["open_time"],
                     "reason": f"N1 Short Over-Pump 5x | Chg24h {c['chg']:+.1f}% | Pos {c['pos']*100:.0f}% | RSI15m={m15['rsi']:.1f} | Red candle confirmed",
                 }
@@ -677,14 +700,12 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
                 m15 = analyze_candles(c15)
                 # Confirm green 15m candle + volume surge >= n2_min_vol (from REAL_MODE_NEKAT DB profile) + RSI not overheated (50-72)
                 if m15["candle"]["close"] > m15["candle"]["open"] and 50.0 <= m15["rsi"] <= 72.0 and m15["vol_ratio"] >= n2_min_vol:
-                    if second_chance:
-                        if not (m15["vol_ratio"] >= 2.5 and c["pos"] >= 0.80 and 52.0 <= m15["rsi"] <= 66.0):
-                            continue
-                        c1h = fetch_klines(c["symbol"], "1h", endpoints, limit=70)
-                        if len(c1h) < 55 or analyze_candles(c1h)["trend"] != "BULLISH":
-                            continue
+                    # Mandatory 1h BULLISH trend check on ALL N2 entries (stops buying 15m spikes into 1h downtrends)
+                    c1h = fetch_klines(c["symbol"], "1h", endpoints, limit=70)
+                    if len(c1h) < 55 or analyze_candles(c1h)["trend"] != "BULLISH":
+                        continue
                     entry = m15["candle"]["close"]
-                    high_conv = False if second_chance else (m15["vol_ratio"] >= 2.2 and c["pos"] >= 0.80)
+                    high_conv = m15["vol_ratio"] >= 2.2 and c["pos"] >= 0.80
                     chosen = {
                         "setup": "NEKAT_N2_PREBREAKOUT_5X",
                         "symbol": c["symbol"],
@@ -695,7 +716,7 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
                         "tp": entry * 1.50,   # +50% spot = +250% ROI ceiling (let progressive trail ride 70/100/150/200%+!)
                         "sl": entry * 0.95,   # -5% spot = -25% ROI margin
                         "entry_ms": m15["candle"]["open_time"],
-                        "reason": f"N2 Pre-Breakout 5x | Chg24h {c['chg']:+.1f}% | Pos {c['pos']*100:.0f}% | Vol15m={m15['vol_ratio']:.2f}x | RSI15m={m15['rsi']:.1f}",
+                        "reason": f"N2 Pre-Breakout 5x | 1h=BULL | Chg24h {c['chg']:+.1f}% | Pos {c['pos']*100:.0f}% | Vol15m={m15['vol_ratio']:.2f}x | RSI15m={m15['rsi']:.1f}",
                     }
                     break
             except Exception:
@@ -707,7 +728,7 @@ def _try_open_nekat(cfg: Dict[str, Any], nekat_bal: float, active_symbols: set) 
     # Confidence-based sizing: ALL-IN 100% on high-conviction A+ setups, HALF 50% when moderate/uncertain
     sl_dist_frac = abs(chosen["entry"] - chosen["sl"]) / max(chosen["entry"], 1e-9)
     sl_loss_frac = (sl_dist_frac + (FEE_ROUND_TRIP_PCT / 100.0)) * chosen["leverage"]
-    margin, size_tag = _calc_confidence_margin(nekat_bal * nekat_size_mult, chosen["high_conv"], t_stats["pnl_today"], sl_loss_frac)
+    margin, size_tag = _calc_confidence_margin(nekat_bal * nekat_size_mult, chosen["high_conv"], t_stats["pnl_today"], sl_loss_frac, bucket="NEKAT")
     if margin < 5_000:
         return None
     if second_chance:

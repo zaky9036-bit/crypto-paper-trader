@@ -19,16 +19,16 @@
       "tp_atr_mult": 2.1,
       "max_candles_15m": 16,
       "max_candles_1h": 16,
-      "screener_note": "Vol 24h $999.1M | Chg -2.55% | Range 5.8%",
-      "quote_volume_24h": 999143119.0,
-      "change_24h_pct": -2.55,
-      "range_24h_pct": 5.75
+      "screener_note": "Vol 24h $962.8M | Chg -0.82% | Range 2.9%",
+      "quote_volume_24h": 962796082.0,
+      "change_24h_pct": -0.82,
+      "range_24h_pct": 2.91
     },
     {
-      "symbol": "XRPUSDT",
-      "label": "XRP/USDT",
+      "symbol": "NEARUSDT",
+      "label": "NEAR/USDT",
       "keywords": [
-        "xrp"
+        "near"
       ],
       "risk_tier": "LOW_RISK",
       "sub_strategy": "LOW_RISK",
@@ -36,10 +36,10 @@
       "tp_atr_mult": 2.1,
       "max_candles_15m": 16,
       "max_candles_1h": 16,
-      "screener_note": "Vol 24h $74.5M | Chg -5.06% | Range 7.1%",
-      "quote_volume_24h": 74510344.0,
-      "change_24h_pct": -5.06,
-      "range_24h_pct": 7.15
+      "screener_note": "Vol 24h $27.2M | Chg +6.10% | Range 7.9%",
+      "quote_volume_24h": 27162505.0,
+      "change_24h_pct": 6.1,
+      "range_24h_pct": 7.91
     },
     {
       "symbol": "ETHUSDT",
@@ -56,16 +56,16 @@
       "tp_atr_mult": 2.1,
       "max_candles_15m": 16,
       "max_candles_1h": 16,
-      "screener_note": "Vol 24h $415.4M | Chg -2.98% | Range 6.3%",
-      "quote_volume_24h": 415354912.0,
-      "change_24h_pct": -2.98,
-      "range_24h_pct": 6.32
+      "screener_note": "Vol 24h $378.9M | Chg -0.20% | Range 3.5%",
+      "quote_volume_24h": 378946341.0,
+      "change_24h_pct": -0.2,
+      "range_24h_pct": 3.49
     },
     {
-      "symbol": "NEARUSDT",
-      "label": "NEAR/USDT",
+      "symbol": "XRPUSDT",
+      "label": "XRP/USDT",
       "keywords": [
-        "near"
+        "xrp"
       ],
       "risk_tier": "LOW_RISK",
       "sub_strategy": "LOW_RISK",
@@ -73,10 +73,10 @@
       "tp_atr_mult": 2.1,
       "max_candles_15m": 16,
       "max_candles_1h": 16,
-      "screener_note": "Vol 24h $32.1M | Chg -2.91% | Range 9.1%",
-      "quote_volume_24h": 32099749.0,
-      "change_24h_pct": -2.91,
-      "range_24h_pct": 9.12
+      "screener_note": "Vol 24h $59.7M | Chg -1.33% | Range 3.8%",
+      "quote_volume_24h": 59674964.0,
+      "change_24h_pct": -1.33,
+      "range_24h_pct": 3.83
     },
     {
       "symbol": "SOLUSDT",
@@ -91,44 +91,10 @@
       "tp_atr_mult": 2.1,
       "max_candles_15m": 16,
       "max_candles_1h": 16,
-      "screener_note": "Vol 24h $119.4M | Chg -2.47% | Range 5.7%",
-      "quote_volume_24h": 119355612.0,
-      "change_24h_pct": -2.47,
-      "range_24h_pct": 5.67
-    },
-    {
-      "symbol": "SOXLBUSDT",
-      "label": "SOXLB/USDT",
-      "keywords": [
-        "soxlb"
-      ],
-      "risk_tier": "HIGH_RISK",
-      "sub_strategy": "PRE_BREAKOUT",
-      "sl_atr_mult": 1.7,
-      "tp_atr_mult": 2.7,
-      "max_candles_15m": 16,
-      "max_candles_1h": 16,
-      "screener_note": "[PRE-BREAKOUT] PosHigh 70% | Vol $41.8M | Chg -0.94%",
-      "quote_volume_24h": 41826894.0,
-      "change_24h_pct": -0.94,
-      "range_24h_pct": 12.22
-    },
-    {
-      "symbol": "SNDKBUSDT",
-      "label": "SNDKB/USDT",
-      "keywords": [
-        "sndkb"
-      ],
-      "risk_tier": "HIGH_RISK",
-      "sub_strategy": "PRE_BREAKOUT",
-      "sl_atr_mult": 1.7,
-      "tp_atr_mult": 2.7,
-      "max_candles_15m": 16,
-      "max_candles_1h": 16,
-      "screener_note": "[PRE-BREAKOUT] PosHigh 72% | Vol $13.9M | Chg -0.98%",
-      "quote_volume_24h": 13897299.0,
-      "change_24h_pct": -0.98,
-      "range_24h_pct": 8.07
+      "screener_note": "Vol 24h $92.2M | Chg +0.76% | Range 2.6%",
+      "quote_volume_24h": 92222727.0,
+      "change_24h_pct": 0.76,
+      "range_24h_pct": 2.6
     },
     {
       "symbol": "HOMEUSDT",
@@ -137,15 +103,66 @@
         "home"
       ],
       "risk_tier": "HIGH_RISK",
+      "sub_strategy": "PRE_BREAKOUT_VOL3X",
+      "sl_atr_mult": 1.7,
+      "tp_atr_mult": 2.7,
+      "max_candles_15m": 16,
+      "max_candles_1h": 16,
+      "screener_note": "[RADAR PRA-LEDAKAN Vol 9.0x | RSI1d 89] PosHigh 58% | Chg +18.64%",
+      "quote_volume_24h": 74297022.0,
+      "change_24h_pct": 18.64,
+      "range_24h_pct": 34.7
+    },
+    {
+      "symbol": "STRKUSDT",
+      "label": "STRK/USDT",
+      "keywords": [
+        "strk"
+      ],
+      "risk_tier": "HIGH_RISK",
+      "sub_strategy": "PRE_BREAKOUT",
+      "sl_atr_mult": 1.7,
+      "tp_atr_mult": 2.7,
+      "max_candles_15m": 16,
+      "max_candles_1h": 16,
+      "screener_note": "[PRE-BREAKOUT] PosHigh 76% | Vol $21.6M | Chg +8.25% | DNA 8x/1y",
+      "quote_volume_24h": 21585668.0,
+      "change_24h_pct": 8.25,
+      "range_24h_pct": 16.32
+    },
+    {
+      "symbol": "PUMPUSDT",
+      "label": "PUMP/USDT",
+      "keywords": [
+        "pump"
+      ],
+      "risk_tier": "HIGH_RISK",
+      "sub_strategy": "PRE_BREAKOUT",
+      "sl_atr_mult": 1.7,
+      "tp_atr_mult": 2.7,
+      "max_candles_15m": 16,
+      "max_candles_1h": 16,
+      "screener_note": "[RADAR PRA-LEDAKAN Vol 2.5x | RSI1d 81] PosHigh 79% | Chg +9.52%",
+      "quote_volume_24h": 22367311.0,
+      "change_24h_pct": 9.52,
+      "range_24h_pct": 14.0
+    },
+    {
+      "symbol": "BANANAUSDT",
+      "label": "BANANA/USDT",
+      "keywords": [
+        "banana"
+      ],
+      "risk_tier": "HIGH_RISK",
       "sub_strategy": "TOP_24H_MOVER",
       "sl_atr_mult": 1.7,
       "tp_atr_mult": 2.7,
       "max_candles_15m": 16,
       "max_candles_1h": 16,
-      "screener_note": "[TOP 24H] Vol $34.4M | Chg +55.17% | Range 62.9%",
-      "quote_volume_24h": 34404204.0,
-      "change_24h_pct": 55.17,
-      "range_24h_pct": 62.91
+      "screener_note": "[TOP 24H] Vol $11.1M | Chg +53.52% | Range 61.5%",
+      "quote_volume_24h": 11097394.0,
+      "change_24h_pct": 53.52,
+      "range_24h_pct": 61.55
     },
     {
       "symbol": "BANKUSDT",
@@ -159,27 +176,10 @@
       "tp_atr_mult": 2.7,
       "max_candles_15m": 16,
       "max_candles_1h": 16,
-      "screener_note": "[TOP 24H] Vol $8.3M | Chg +36.36% | Range 48.1%",
-      "quote_volume_24h": 8299354.0,
-      "change_24h_pct": 36.36,
-      "range_24h_pct": 48.09
-    },
-    {
-      "symbol": "PUMPUSDT",
-      "label": "PUMP/USDT",
-      "keywords": [
-        "pump"
-      ],
-      "risk_tier": "HIGH_RISK",
-      "sub_strategy": "TOP_24H_MOVER",
-      "sl_atr_mult": 1.7,
-      "tp_atr_mult": 2.7,
-      "max_candles_15m": 16,
-      "max_candles_1h": 16,
-      "screener_note": "[TOP 24H] Vol $23.6M | Chg -2.72% | Range 16.4%",
-      "quote_volume_24h": 23554118.0,
-      "change_24h_pct": -2.72,
-      "range_24h_pct": 16.35
+      "screener_note": "[TOP 24H] Vol $21.7M | Chg +15.56% | Range 61.9%",
+      "quote_volume_24h": 21747157.0,
+      "change_24h_pct": 15.56,
+      "range_24h_pct": 61.9
     }
   ],
   "timeframes": [
@@ -190,5 +190,5 @@
     "https://data-api.binance.vision/api/v3/klines",
     "https://api.binance.com/api/v3/klines"
   ],
-  "watchlist_date_wib": "2026-12-29"
+  "watchlist_date_wib": "2026-12-30"
 }

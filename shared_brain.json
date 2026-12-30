@@ -1,6 +1,6 @@
 {
   "version": "1.1-unified-brain",
-  "compiled_at_wib": "2026-12-30T21:01:38+07:00",
+  "compiled_at_wib": "2026-12-30T21:31:29+07:00",
   "shared_parameters": {
     "min_volume_ratio": 1.3,
     "buy_threshold_adj": 0,
@@ -35,11 +35,11 @@
     },
     "MAIN_V33": {
       "sim_id": "MAIN_V33",
-      "updated_at_wib": "2026-12-30T21:01:07+07:00",
+      "updated_at_wib": "2026-12-30T21:31:03+07:00",
       "sample_trades": 50,
-      "wins": 22,
-      "losses": 28,
-      "winrate_pct": 44.0,
+      "wins": 23,
+      "losses": 27,
+      "winrate_pct": 46.0,
       "min_vol_ratio": 1.3,
       "buy_score_adj": 0,
       "sell_score_adj": 0,
@@ -52,7 +52,7 @@
     },
     "MOONSHOT_LAB": {
       "sim_id": "MOONSHOT_LAB",
-      "updated_at_wib": "2026-12-30T21:01:07+07:00",
+      "updated_at_wib": "2026-12-30T21:31:03+07:00",
       "sample_trades": 40,
       "wins": 20,
       "losses": 20,
@@ -69,7 +69,7 @@
     },
     "REAL_MODE_AMAN": {
       "sim_id": "REAL_MODE_AMAN",
-      "updated_at_wib": "2026-12-30T21:01:07+07:00",
+      "updated_at_wib": "2026-12-30T21:31:03+07:00",
       "sample_trades": 7,
       "wins": 2,
       "losses": 5,
@@ -86,7 +86,7 @@
     },
     "REAL_MODE_NEKAT": {
       "sim_id": "REAL_MODE_NEKAT",
-      "updated_at_wib": "2026-12-30T21:01:07+07:00",
+      "updated_at_wib": "2026-12-30T21:31:03+07:00",
       "sample_trades": 30,
       "wins": 22,
       "losses": 8,
@@ -364,11 +364,11 @@
       "net_pnl_idr": 323644.38
     },
     "MAIN_V33": {
-      "closed": 168,
-      "wins": 48,
+      "closed": 170,
+      "wins": 50,
       "losses": 120,
-      "winrate_pct": 28.6,
-      "net_pnl_pct": -144.74
+      "winrate_pct": 29.4,
+      "net_pnl_pct": -141.55
     },
     "M1_MOONSHOT_SPOT_3X": {
       "closed": 7,

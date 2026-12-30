@@ -1,6 +1,6 @@
 {
   "version": "1.1-unified-brain",
-  "compiled_at_wib": "2026-12-30T19:31:31+07:00",
+  "compiled_at_wib": "2026-12-30T20:01:19+07:00",
   "shared_parameters": {
     "min_volume_ratio": 1.3,
     "buy_threshold_adj": 0,
@@ -35,7 +35,7 @@
     },
     "MAIN_V33": {
       "sim_id": "MAIN_V33",
-      "updated_at_wib": "2026-12-30T19:31:02+07:00",
+      "updated_at_wib": "2026-12-30T20:00:58+07:00",
       "sample_trades": 50,
       "wins": 22,
       "losses": 28,
@@ -52,7 +52,7 @@
     },
     "MOONSHOT_LAB": {
       "sim_id": "MOONSHOT_LAB",
-      "updated_at_wib": "2026-12-30T19:31:02+07:00",
+      "updated_at_wib": "2026-12-30T20:00:58+07:00",
       "sample_trades": 40,
       "wins": 20,
       "losses": 20,
@@ -69,7 +69,7 @@
     },
     "REAL_MODE_AMAN": {
       "sim_id": "REAL_MODE_AMAN",
-      "updated_at_wib": "2026-12-30T19:31:02+07:00",
+      "updated_at_wib": "2026-12-30T20:00:58+07:00",
       "sample_trades": 7,
       "wins": 2,
       "losses": 5,
@@ -86,7 +86,7 @@
     },
     "REAL_MODE_NEKAT": {
       "sim_id": "REAL_MODE_NEKAT",
-      "updated_at_wib": "2026-12-30T19:31:02+07:00",
+      "updated_at_wib": "2026-12-30T20:00:58+07:00",
       "sample_trades": 30,
       "wins": 22,
       "losses": 8,
@@ -103,6 +103,18 @@
     }
   },
   "active_coin_bans": [
+    {
+      "symbol": "REDUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "POST_OVERPUMP_NO_BUY_48H",
+      "source_sims": [
+        "MOONSHOT_M4",
+        "MOONSHOT_M6_TRAP_RADAR"
+      ],
+      "starts_at_wib": "2026-12-30T19:44:59+07:00",
+      "expires_at_wib": "2027-01-01T20:01:04+07:00",
+      "reason": "M6 membuktikan BUY pucuk REDUSDT kena LIQUIDATED (-100%) | M4 Over-Pump Short mendeteksi lonjakan ekstrem REDUSDT"
+    },
     {
       "symbol": "BANANAUSDT",
       "blocked_direction": "BUY",
@@ -162,6 +174,18 @@
     }
   ],
   "recent_ban_windows_72h": [
+    {
+      "symbol": "REDUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "POST_OVERPUMP_NO_BUY_48H",
+      "source_sims": [
+        "MOONSHOT_M4",
+        "MOONSHOT_M6_TRAP_RADAR"
+      ],
+      "starts_at_wib": "2026-12-30T19:44:59+07:00",
+      "expires_at_wib": "2027-01-01T20:01:04+07:00",
+      "reason": "M6 membuktikan BUY pucuk REDUSDT kena LIQUIDATED (-100%) | M4 Over-Pump Short mendeteksi lonjakan ekstrem REDUSDT"
+    },
     {
       "symbol": "BANANAUSDT",
       "blocked_direction": "BUY",
@@ -394,11 +418,11 @@
       "net_pnl_idr": -6139890.0
     },
     "M6_CONTRARIAN_ANTI_RULES": {
-      "closed": 39,
+      "closed": 40,
       "wins": 13,
-      "losses": 26,
-      "winrate_pct": 33.3,
-      "net_pnl_idr": -2546550.0
+      "losses": 27,
+      "winrate_pct": 32.5,
+      "net_pnl_idr": -2846550.0
     }
   },
   "proven_lessons_catalog": [

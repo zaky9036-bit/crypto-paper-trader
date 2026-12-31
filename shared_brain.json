@@ -1,6 +1,6 @@
 {
   "version": "1.1-unified-brain",
-  "compiled_at_wib": "2026-12-31T18:01:18+07:00",
+  "compiled_at_wib": "2026-12-31T18:31:31+07:00",
   "shared_parameters": {
     "min_volume_ratio": 1.3,
     "buy_threshold_adj": 0,
@@ -35,7 +35,7 @@
     },
     "MAIN_V33": {
       "sim_id": "MAIN_V33",
-      "updated_at_wib": "2026-12-31T18:00:57+07:00",
+      "updated_at_wib": "2026-12-31T18:31:05+07:00",
       "sample_trades": 50,
       "wins": 25,
       "losses": 25,
@@ -52,7 +52,7 @@
     },
     "MOONSHOT_LAB": {
       "sim_id": "MOONSHOT_LAB",
-      "updated_at_wib": "2026-12-31T18:00:57+07:00",
+      "updated_at_wib": "2026-12-31T18:31:05+07:00",
       "sample_trades": 40,
       "wins": 22,
       "losses": 18,
@@ -69,7 +69,7 @@
     },
     "REAL_MODE_AMAN": {
       "sim_id": "REAL_MODE_AMAN",
-      "updated_at_wib": "2026-12-31T18:00:57+07:00",
+      "updated_at_wib": "2026-12-31T18:31:05+07:00",
       "sample_trades": 7,
       "wins": 2,
       "losses": 5,
@@ -86,7 +86,7 @@
     },
     "REAL_MODE_NEKAT": {
       "sim_id": "REAL_MODE_NEKAT",
-      "updated_at_wib": "2026-12-31T18:00:57+07:00",
+      "updated_at_wib": "2026-12-31T18:31:05+07:00",
       "sample_trades": 30,
       "wins": 23,
       "losses": 7,
@@ -148,17 +148,6 @@
       "starts_at_wib": "2026-12-31T16:29:59+07:00",
       "expires_at_wib": "2026-12-31T22:29:59+07:00",
       "reason": "v3.3 15m LOSS (-0.8%, REVERSAL_MOMENTUM_KUAT)"
-    },
-    {
-      "symbol": "ENJUSDT",
-      "blocked_direction": "SELL",
-      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
-      "source_sims": [
-        "M4"
-      ],
-      "starts_at_wib": "2026-12-31T12:29:59+07:00",
-      "expires_at_wib": "2026-12-31T18:29:59+07:00",
-      "reason": "M4 LIQUIDATED (-100.0%) di ENJUSDT"
     }
   ],
   "recent_ban_windows_72h": [

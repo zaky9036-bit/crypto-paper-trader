@@ -1,6 +1,6 @@
 {
   "version": "1.1-unified-brain",
-  "compiled_at_wib": "2026-12-31T18:31:31+07:00",
+  "compiled_at_wib": "2026-12-31T19:01:23+07:00",
   "shared_parameters": {
     "min_volume_ratio": 1.3,
     "buy_threshold_adj": 0,
@@ -35,7 +35,7 @@
     },
     "MAIN_V33": {
       "sim_id": "MAIN_V33",
-      "updated_at_wib": "2026-12-31T18:31:05+07:00",
+      "updated_at_wib": "2026-12-31T19:01:02+07:00",
       "sample_trades": 50,
       "wins": 25,
       "losses": 25,
@@ -52,7 +52,7 @@
     },
     "MOONSHOT_LAB": {
       "sim_id": "MOONSHOT_LAB",
-      "updated_at_wib": "2026-12-31T18:31:05+07:00",
+      "updated_at_wib": "2026-12-31T19:01:02+07:00",
       "sample_trades": 40,
       "wins": 22,
       "losses": 18,
@@ -69,7 +69,7 @@
     },
     "REAL_MODE_AMAN": {
       "sim_id": "REAL_MODE_AMAN",
-      "updated_at_wib": "2026-12-31T18:31:05+07:00",
+      "updated_at_wib": "2026-12-31T19:01:02+07:00",
       "sample_trades": 7,
       "wins": 2,
       "losses": 5,
@@ -86,7 +86,7 @@
     },
     "REAL_MODE_NEKAT": {
       "sim_id": "REAL_MODE_NEKAT",
-      "updated_at_wib": "2026-12-31T18:31:05+07:00",
+      "updated_at_wib": "2026-12-31T19:01:02+07:00",
       "sample_trades": 30,
       "wins": 23,
       "losses": 7,
@@ -139,6 +139,18 @@
       "reason": "M4 Over-Pump Short mendeteksi lonjakan ekstrem BANANAUSDT"
     },
     {
+      "symbol": "HOMEUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "FALLING_KNIFE_TRAP_12H",
+      "source_sims": [
+        "MOONSHOT_M6_TRAP_RADAR",
+        "REAL_MODE_NEKAT"
+      ],
+      "starts_at_wib": "2026-12-29T01:31:17+07:00",
+      "expires_at_wib": "2027-01-01T06:59:59+07:00",
+      "reason": "Real-Mode N1 Short Over-Pump pada HOMEUSDT | M6 membuktikan BUY pucuk HOMEUSDT kena LIQUIDATED (-100%) | M6 membuktikan pisau jatuh HOMEUSDT kena LIQUIDATED"
+    },
+    {
       "symbol": "BTCUSDT",
       "blocked_direction": "BUY",
       "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
@@ -185,6 +197,18 @@
       "starts_at_wib": "2026-12-30T04:01:10+07:00",
       "expires_at_wib": "2027-01-01T13:01:12+07:00",
       "reason": "M4 Over-Pump Short mendeteksi lonjakan ekstrem BANANAUSDT"
+    },
+    {
+      "symbol": "HOMEUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "FALLING_KNIFE_TRAP_12H",
+      "source_sims": [
+        "MOONSHOT_M6_TRAP_RADAR",
+        "REAL_MODE_NEKAT"
+      ],
+      "starts_at_wib": "2026-12-29T01:31:17+07:00",
+      "expires_at_wib": "2027-01-01T06:59:59+07:00",
+      "reason": "Real-Mode N1 Short Over-Pump pada HOMEUSDT | M6 membuktikan BUY pucuk HOMEUSDT kena LIQUIDATED (-100%) | M6 membuktikan pisau jatuh HOMEUSDT kena LIQUIDATED"
     },
     {
       "symbol": "BTCUSDT",
@@ -241,18 +265,6 @@
       "starts_at_wib": "2026-12-29T07:01:02+07:00",
       "expires_at_wib": "2026-12-31T07:01:02+07:00",
       "reason": "M4 Over-Pump Short mendeteksi lonjakan ekstrem FRAXUSDT | M6 membuktikan pisau jatuh FRAXUSDT kena LIQUIDATED"
-    },
-    {
-      "symbol": "HOMEUSDT",
-      "blocked_direction": "BUY",
-      "rule_code": "POST_OVERPUMP_NO_BUY_48H",
-      "source_sims": [
-        "MOONSHOT_M6_TRAP_RADAR",
-        "REAL_MODE_NEKAT"
-      ],
-      "starts_at_wib": "2026-12-29T01:31:17+07:00",
-      "expires_at_wib": "2026-12-31T03:29:59+07:00",
-      "reason": "Real-Mode N1 Short Over-Pump pada HOMEUSDT | M6 membuktikan BUY pucuk HOMEUSDT kena LIQUIDATED (-100%)"
     },
     {
       "symbol": "BANANAUSDT",
@@ -395,11 +407,11 @@
       "net_pnl_idr": -4832250.0
     },
     "M6_CONTRARIAN_ANTI_RULES": {
-      "closed": 42,
+      "closed": 43,
       "wins": 15,
-      "losses": 27,
-      "winrate_pct": 35.7,
-      "net_pnl_idr": -2494410.0
+      "losses": 28,
+      "winrate_pct": 34.9,
+      "net_pnl_idr": -2794410.0
     }
   },
   "proven_lessons_catalog": [

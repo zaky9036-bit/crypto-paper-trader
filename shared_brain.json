@@ -1,6 +1,6 @@
 {
   "version": "1.1-unified-brain",
-  "compiled_at_wib": "2027-01-01T04:26:40+07:00",
+  "compiled_at_wib": "2027-01-01T04:31:21+07:00",
   "shared_parameters": {
     "min_volume_ratio": 1.5,
     "buy_threshold_adj": 0,
@@ -35,11 +35,11 @@
     },
     "MAIN_V33": {
       "sim_id": "MAIN_V33",
-      "updated_at_wib": "2027-01-01T04:26:23+07:00",
+      "updated_at_wib": "2027-01-01T04:30:57+07:00",
       "sample_trades": 50,
-      "wins": 25,
-      "losses": 25,
-      "winrate_pct": 50.0,
+      "wins": 24,
+      "losses": 26,
+      "winrate_pct": 48.0,
       "min_vol_ratio": 1.5,
       "buy_score_adj": 0,
       "sell_score_adj": 0,
@@ -48,11 +48,11 @@
       "aman_min_vol_ratio": 1.5,
       "size_multiplier": 1.0,
       "direction_bias": "BOTH",
-      "notes": "Auto-Adapt: WIN punya volume lebih tinggi (2.00x vs 1.72x) -> min_vol diset 1.5x."
+      "notes": "Auto-Adapt: WIN punya volume lebih tinggi (2.02x vs 1.83x) -> min_vol diset 1.5x."
     },
     "MOONSHOT_LAB": {
       "sim_id": "MOONSHOT_LAB",
-      "updated_at_wib": "2027-01-01T04:26:23+07:00",
+      "updated_at_wib": "2027-01-01T04:30:57+07:00",
       "sample_trades": 40,
       "wins": 22,
       "losses": 18,
@@ -69,7 +69,7 @@
     },
     "REAL_MODE_AMAN": {
       "sim_id": "REAL_MODE_AMAN",
-      "updated_at_wib": "2027-01-01T04:26:23+07:00",
+      "updated_at_wib": "2027-01-01T04:30:57+07:00",
       "sample_trades": 7,
       "wins": 2,
       "losses": 5,
@@ -86,7 +86,7 @@
     },
     "REAL_MODE_NEKAT": {
       "sim_id": "REAL_MODE_NEKAT",
-      "updated_at_wib": "2027-01-01T04:26:23+07:00",
+      "updated_at_wib": "2027-01-01T04:30:57+07:00",
       "sample_trades": 30,
       "wins": 22,
       "losses": 8,
@@ -150,6 +150,17 @@
       "starts_at_wib": "2026-12-30T04:01:10+07:00",
       "expires_at_wib": "2027-01-01T13:01:12+07:00",
       "reason": "M4 Over-Pump Short mendeteksi lonjakan ekstrem BANANAUSDT"
+    },
+    {
+      "symbol": "MINAUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
+      "source_sims": [
+        "V33_15m"
+      ],
+      "starts_at_wib": "2027-01-01T04:29:59+07:00",
+      "expires_at_wib": "2027-01-01T10:29:59+07:00",
+      "reason": "v3.3 15m LOSS (-3.7%, TREND_BERUBAH)"
     },
     {
       "symbol": "HOMEUSDT",
@@ -244,6 +255,17 @@
       "starts_at_wib": "2026-12-30T04:01:10+07:00",
       "expires_at_wib": "2027-01-01T13:01:12+07:00",
       "reason": "M4 Over-Pump Short mendeteksi lonjakan ekstrem BANANAUSDT"
+    },
+    {
+      "symbol": "MINAUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
+      "source_sims": [
+        "V33_15m"
+      ],
+      "starts_at_wib": "2027-01-01T04:29:59+07:00",
+      "expires_at_wib": "2027-01-01T10:29:59+07:00",
+      "reason": "v3.3 15m LOSS (-3.7%, TREND_BERUBAH)"
     },
     {
       "symbol": "HOMEUSDT",
@@ -433,11 +455,11 @@
       "net_pnl_idr": 307507.05
     },
     "MAIN_V33": {
-      "closed": 179,
+      "closed": 180,
       "wins": 54,
-      "losses": 125,
-      "winrate_pct": 30.2,
-      "net_pnl_pct": -142.53
+      "losses": 126,
+      "winrate_pct": 30.0,
+      "net_pnl_pct": -146.25
     },
     "M1_MOONSHOT_SPOT_3X": {
       "closed": 7,

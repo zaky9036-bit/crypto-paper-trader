@@ -1,6 +1,6 @@
 {
   "version": "1.1-unified-brain",
-  "compiled_at_wib": "2026-12-31T12:01:24+07:00",
+  "compiled_at_wib": "2026-12-31T12:31:51+07:00",
   "shared_parameters": {
     "min_volume_ratio": 1.3,
     "buy_threshold_adj": 0,
@@ -35,7 +35,7 @@
     },
     "MAIN_V33": {
       "sim_id": "MAIN_V33",
-      "updated_at_wib": "2026-12-31T12:00:57+07:00",
+      "updated_at_wib": "2026-12-31T12:31:29+07:00",
       "sample_trades": 50,
       "wins": 25,
       "losses": 25,
@@ -52,7 +52,7 @@
     },
     "MOONSHOT_LAB": {
       "sim_id": "MOONSHOT_LAB",
-      "updated_at_wib": "2026-12-31T12:00:57+07:00",
+      "updated_at_wib": "2026-12-31T12:31:29+07:00",
       "sample_trades": 40,
       "wins": 21,
       "losses": 19,
@@ -69,7 +69,7 @@
     },
     "REAL_MODE_AMAN": {
       "sim_id": "REAL_MODE_AMAN",
-      "updated_at_wib": "2026-12-31T12:00:57+07:00",
+      "updated_at_wib": "2026-12-31T12:31:29+07:00",
       "sample_trades": 7,
       "wins": 2,
       "losses": 5,
@@ -86,7 +86,7 @@
     },
     "REAL_MODE_NEKAT": {
       "sim_id": "REAL_MODE_NEKAT",
-      "updated_at_wib": "2026-12-31T12:00:57+07:00",
+      "updated_at_wib": "2026-12-31T12:31:29+07:00",
       "sample_trades": 30,
       "wins": 23,
       "losses": 7,
@@ -137,6 +137,17 @@
       "starts_at_wib": "2026-12-30T04:01:10+07:00",
       "expires_at_wib": "2027-01-01T13:01:12+07:00",
       "reason": "M4 Over-Pump Short mendeteksi lonjakan ekstrem BANANAUSDT"
+    },
+    {
+      "symbol": "ENJUSDT",
+      "blocked_direction": "SELL",
+      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
+      "source_sims": [
+        "M4"
+      ],
+      "starts_at_wib": "2026-12-31T12:29:59+07:00",
+      "expires_at_wib": "2026-12-31T18:29:59+07:00",
+      "reason": "M4 LIQUIDATED (-100.0%) di ENJUSDT"
     },
     {
       "symbol": "SNDKBUSDT",
@@ -196,6 +207,17 @@
       "starts_at_wib": "2026-12-30T04:01:10+07:00",
       "expires_at_wib": "2027-01-01T13:01:12+07:00",
       "reason": "M4 Over-Pump Short mendeteksi lonjakan ekstrem BANANAUSDT"
+    },
+    {
+      "symbol": "ENJUSDT",
+      "blocked_direction": "SELL",
+      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
+      "source_sims": [
+        "M4"
+      ],
+      "starts_at_wib": "2026-12-31T12:29:59+07:00",
+      "expires_at_wib": "2026-12-31T18:29:59+07:00",
+      "reason": "M4 LIQUIDATED (-100.0%) di ENJUSDT"
     },
     {
       "symbol": "SNDKBUSDT",
@@ -357,11 +379,11 @@
   ],
   "sim_scoreboard": {
     "REAL_MODE_300K": {
-      "closed": 40,
-      "wins": 27,
+      "closed": 41,
+      "wins": 28,
       "losses": 13,
-      "winrate_pct": 67.5,
-      "net_pnl_idr": 337375.61
+      "winrate_pct": 68.3,
+      "net_pnl_idr": 339851.25
     },
     "MAIN_V33": {
       "closed": 172,
@@ -392,11 +414,11 @@
       "net_pnl_idr": -1205400.0
     },
     "M4_CRASH_SHORT_LEV10X": {
-      "closed": 33,
+      "closed": 34,
       "wins": 21,
-      "losses": 12,
-      "winrate_pct": 63.6,
-      "net_pnl_idr": 2757270.0
+      "losses": 13,
+      "winrate_pct": 61.8,
+      "net_pnl_idr": 2457270.0
     },
     "M5_ALLIN_LOTTERY_50X": {
       "closed": 56,

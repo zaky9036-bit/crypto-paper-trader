@@ -1,6 +1,6 @@
 {
   "version": "1.1-unified-brain",
-  "compiled_at_wib": "2027-01-01T06:31:00+07:00",
+  "compiled_at_wib": "2027-01-01T07:01:07+07:00",
   "shared_parameters": {
     "min_volume_ratio": 1.5,
     "buy_threshold_adj": 0,
@@ -35,7 +35,7 @@
     },
     "MAIN_V33": {
       "sim_id": "MAIN_V33",
-      "updated_at_wib": "2027-01-01T06:30:54+07:00",
+      "updated_at_wib": "2027-01-01T07:01:03+07:00",
       "sample_trades": 50,
       "wins": 24,
       "losses": 26,
@@ -52,7 +52,7 @@
     },
     "MOONSHOT_LAB": {
       "sim_id": "MOONSHOT_LAB",
-      "updated_at_wib": "2027-01-01T06:30:54+07:00",
+      "updated_at_wib": "2027-01-01T07:01:03+07:00",
       "sample_trades": 40,
       "wins": 22,
       "losses": 18,
@@ -69,7 +69,7 @@
     },
     "REAL_MODE_AMAN": {
       "sim_id": "REAL_MODE_AMAN",
-      "updated_at_wib": "2027-01-01T06:30:54+07:00",
+      "updated_at_wib": "2027-01-01T07:01:03+07:00",
       "sample_trades": 7,
       "wins": 2,
       "losses": 5,
@@ -86,7 +86,7 @@
     },
     "REAL_MODE_NEKAT": {
       "sim_id": "REAL_MODE_NEKAT",
-      "updated_at_wib": "2027-01-01T06:30:54+07:00",
+      "updated_at_wib": "2027-01-01T07:01:03+07:00",
       "sample_trades": 30,
       "wins": 22,
       "losses": 8,
@@ -161,28 +161,6 @@
       "starts_at_wib": "2027-01-01T04:29:59+07:00",
       "expires_at_wib": "2027-01-01T10:29:59+07:00",
       "reason": "v3.3 15m LOSS (-3.7%, TREND_BERUBAH)"
-    },
-    {
-      "symbol": "HOMEUSDT",
-      "blocked_direction": "BUY",
-      "rule_code": "FALLING_KNIFE_TRAP_12H",
-      "source_sims": [
-        "MOONSHOT_M6_TRAP_RADAR"
-      ],
-      "starts_at_wib": "2026-12-31T18:59:59+07:00",
-      "expires_at_wib": "2027-01-01T06:59:59+07:00",
-      "reason": "M6 membuktikan pisau jatuh HOMEUSDT kena LIQUIDATED"
-    },
-    {
-      "symbol": "MSTRBUSDT",
-      "blocked_direction": "BUY",
-      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
-      "source_sims": [
-        "M3"
-      ],
-      "starts_at_wib": "2027-01-01T00:59:59+07:00",
-      "expires_at_wib": "2027-01-01T06:59:59+07:00",
-      "reason": "M3 LIQUIDATED (-100.0%) di MSTRBUSDT"
     }
   ],
   "recent_ban_windows_72h": [
@@ -358,14 +336,13 @@
     {
       "symbol": "FRAXUSDT",
       "blocked_direction": "BUY",
-      "rule_code": "POST_OVERPUMP_NO_BUY_48H",
+      "rule_code": "FALLING_KNIFE_TRAP_12H",
       "source_sims": [
-        "MOONSHOT_M4",
         "MOONSHOT_M6_TRAP_RADAR"
       ],
-      "starts_at_wib": "2026-12-29T07:01:02+07:00",
-      "expires_at_wib": "2026-12-31T07:01:02+07:00",
-      "reason": "M4 Over-Pump Short mendeteksi lonjakan ekstrem FRAXUSDT | M6 membuktikan pisau jatuh FRAXUSDT kena LIQUIDATED"
+      "starts_at_wib": "2026-12-30T07:14:59+07:00",
+      "expires_at_wib": "2026-12-31T05:44:59+07:00",
+      "reason": "M6 membuktikan pisau jatuh FRAXUSDT kena LIQUIDATED"
     },
     {
       "symbol": "BANANAUSDT",

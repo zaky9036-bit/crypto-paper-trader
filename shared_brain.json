@@ -1,6 +1,6 @@
 {
   "version": "1.1-unified-brain",
-  "compiled_at_wib": "2027-01-01T19:01:13+07:00",
+  "compiled_at_wib": "2027-01-01T19:31:12+07:00",
   "shared_parameters": {
     "min_volume_ratio": 1.5,
     "buy_threshold_adj": 0,
@@ -35,7 +35,7 @@
     },
     "MAIN_V33": {
       "sim_id": "MAIN_V33",
-      "updated_at_wib": "2027-01-01T19:00:54+07:00",
+      "updated_at_wib": "2027-01-01T19:30:48+07:00",
       "sample_trades": 50,
       "wins": 24,
       "losses": 26,
@@ -52,7 +52,7 @@
     },
     "MOONSHOT_LAB": {
       "sim_id": "MOONSHOT_LAB",
-      "updated_at_wib": "2027-01-01T19:00:54+07:00",
+      "updated_at_wib": "2027-01-01T19:30:48+07:00",
       "sample_trades": 40,
       "wins": 22,
       "losses": 18,
@@ -69,7 +69,7 @@
     },
     "REAL_MODE_AMAN": {
       "sim_id": "REAL_MODE_AMAN",
-      "updated_at_wib": "2027-01-01T19:00:54+07:00",
+      "updated_at_wib": "2027-01-01T19:30:48+07:00",
       "sample_trades": 7,
       "wins": 2,
       "losses": 5,
@@ -86,7 +86,7 @@
     },
     "REAL_MODE_NEKAT": {
       "sim_id": "REAL_MODE_NEKAT",
-      "updated_at_wib": "2027-01-01T19:00:54+07:00",
+      "updated_at_wib": "2027-01-01T19:30:48+07:00",
       "sample_trades": 30,
       "wins": 22,
       "losses": 8,
@@ -116,6 +116,18 @@
       "reason": "M4 Over-Pump Short mendeteksi lonjakan ekstrem ENJUSDT | Real-Mode N1 Short Over-Pump pada ENJUSDT"
     },
     {
+      "symbol": "REDUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "FALLING_KNIFE_TRAP_12H",
+      "source_sims": [
+        "MOONSHOT_M4",
+        "MOONSHOT_M6_TRAP_RADAR"
+      ],
+      "starts_at_wib": "2026-12-30T19:44:59+07:00",
+      "expires_at_wib": "2027-01-02T07:29:59+07:00",
+      "reason": "M6 membuktikan BUY pucuk REDUSDT kena LIQUIDATED (-100%) | M4 Over-Pump Short mendeteksi lonjakan ekstrem REDUSDT | M6 membuktikan pisau jatuh REDUSDT kena LOSS"
+    },
+    {
       "symbol": "ZAMAUSDT",
       "blocked_direction": "BUY",
       "rule_code": "MULTI_SIM_TOXIC_24H",
@@ -127,18 +139,6 @@
       "starts_at_wib": "2026-12-31T22:59:59+07:00",
       "expires_at_wib": "2027-01-02T01:14:59+07:00",
       "reason": "v3.3 15m LOSS (-3.1%, TREND_BERUBAH) | M2 LIQUIDATED (-100.0%) di ZAMAUSDT | 2x LOSS lintas simulasi (M2+V33_15m) pada ZAMAUSDT BUY dalam 24j"
-    },
-    {
-      "symbol": "REDUSDT",
-      "blocked_direction": "BUY",
-      "rule_code": "POST_OVERPUMP_NO_BUY_48H",
-      "source_sims": [
-        "MOONSHOT_M4",
-        "MOONSHOT_M6_TRAP_RADAR"
-      ],
-      "starts_at_wib": "2026-12-30T19:44:59+07:00",
-      "expires_at_wib": "2027-01-02T00:31:06+07:00",
-      "reason": "M6 membuktikan BUY pucuk REDUSDT kena LIQUIDATED (-100%) | M4 Over-Pump Short mendeteksi lonjakan ekstrem REDUSDT"
     }
   ],
   "recent_ban_windows_72h": [
@@ -155,6 +155,18 @@
       "reason": "M4 Over-Pump Short mendeteksi lonjakan ekstrem ENJUSDT | Real-Mode N1 Short Over-Pump pada ENJUSDT"
     },
     {
+      "symbol": "REDUSDT",
+      "blocked_direction": "BUY",
+      "rule_code": "FALLING_KNIFE_TRAP_12H",
+      "source_sims": [
+        "MOONSHOT_M4",
+        "MOONSHOT_M6_TRAP_RADAR"
+      ],
+      "starts_at_wib": "2026-12-30T19:44:59+07:00",
+      "expires_at_wib": "2027-01-02T07:29:59+07:00",
+      "reason": "M6 membuktikan BUY pucuk REDUSDT kena LIQUIDATED (-100%) | M4 Over-Pump Short mendeteksi lonjakan ekstrem REDUSDT | M6 membuktikan pisau jatuh REDUSDT kena LOSS"
+    },
+    {
       "symbol": "ZAMAUSDT",
       "blocked_direction": "BUY",
       "rule_code": "MULTI_SIM_TOXIC_24H",
@@ -166,18 +178,6 @@
       "starts_at_wib": "2026-12-31T22:59:59+07:00",
       "expires_at_wib": "2027-01-02T01:14:59+07:00",
       "reason": "v3.3 15m LOSS (-3.1%, TREND_BERUBAH) | M2 LIQUIDATED (-100.0%) di ZAMAUSDT | 2x LOSS lintas simulasi (M2+V33_15m) pada ZAMAUSDT BUY dalam 24j"
-    },
-    {
-      "symbol": "REDUSDT",
-      "blocked_direction": "BUY",
-      "rule_code": "POST_OVERPUMP_NO_BUY_48H",
-      "source_sims": [
-        "MOONSHOT_M4",
-        "MOONSHOT_M6_TRAP_RADAR"
-      ],
-      "starts_at_wib": "2026-12-30T19:44:59+07:00",
-      "expires_at_wib": "2027-01-02T00:31:06+07:00",
-      "reason": "M6 membuktikan BUY pucuk REDUSDT kena LIQUIDATED (-100%) | M4 Over-Pump Short mendeteksi lonjakan ekstrem REDUSDT"
     },
     {
       "symbol": "BANANAUSDT",
@@ -343,29 +343,6 @@
       "starts_at_wib": "2026-12-30T05:14:59+07:00",
       "expires_at_wib": "2026-12-30T11:14:59+07:00",
       "reason": "v3.3 15m LOSS (-0.7%, TREND_BERUBAH)"
-    },
-    {
-      "symbol": "PUMPUSDT",
-      "blocked_direction": "BUY",
-      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
-      "source_sims": [
-        "V33_15m"
-      ],
-      "starts_at_wib": "2026-12-29T19:29:59+07:00",
-      "expires_at_wib": "2026-12-30T01:29:59+07:00",
-      "reason": "v3.3 15m LOSS (-2.0%, TREND_BERUBAH)"
-    },
-    {
-      "symbol": "SOXLBUSDT",
-      "blocked_direction": "BUY",
-      "rule_code": "CROSS_SIM_SL_COOLDOWN_6H",
-      "source_sims": [
-        "M3",
-        "REAL_MODE_NEKAT"
-      ],
-      "starts_at_wib": "2026-12-29T19:14:59+07:00",
-      "expires_at_wib": "2026-12-30T01:14:59+07:00",
-      "reason": "Real-Mode NEKAT LOSS (-26.0%) di SOXLBUSDT | M3 LIQUIDATED (-100.0%) di SOXLBUSDT"
     }
   ],
   "sim_scoreboard": {
@@ -419,11 +396,11 @@
       "net_pnl_idr": -5432250.0
     },
     "M6_CONTRARIAN_ANTI_RULES": {
-      "closed": 43,
+      "closed": 44,
       "wins": 15,
-      "losses": 28,
-      "winrate_pct": 34.9,
-      "net_pnl_idr": -2794410.0
+      "losses": 29,
+      "winrate_pct": 34.1,
+      "net_pnl_idr": -2873220.0
     }
   },
   "proven_lessons_catalog": [

@@ -19,10 +19,10 @@
       "tp_atr_mult": 2.1,
       "max_candles_15m": 16,
       "max_candles_1h": 16,
-      "screener_note": "Vol 24h $1529.6M | Chg +1.13% | Range 7.2%",
-      "quote_volume_24h": 1529598101.0,
-      "change_24h_pct": 1.13,
-      "range_24h_pct": 7.25
+      "screener_note": "Vol 24h $703.0M | Chg -0.02% | Range 2.3%",
+      "quote_volume_24h": 702981101.0,
+      "change_24h_pct": -0.02,
+      "range_24h_pct": 2.3
     },
     {
       "symbol": "NEARUSDT",
@@ -36,10 +36,10 @@
       "tp_atr_mult": 2.1,
       "max_candles_15m": 16,
       "max_candles_1h": 16,
-      "screener_note": "Vol 24h $76.4M | Chg +2.67% | Range 12.6%",
-      "quote_volume_24h": 76377066.0,
-      "change_24h_pct": 2.67,
-      "range_24h_pct": 12.59
+      "screener_note": "Vol 24h $53.6M | Chg +6.79% | Range 10.7%",
+      "quote_volume_24h": 53598345.0,
+      "change_24h_pct": 6.79,
+      "range_24h_pct": 10.74
     },
     {
       "symbol": "ETHUSDT",
@@ -56,10 +56,10 @@
       "tp_atr_mult": 2.1,
       "max_candles_15m": 16,
       "max_candles_1h": 16,
-      "screener_note": "Vol 24h $549.3M | Chg +1.24% | Range 7.1%",
-      "quote_volume_24h": 549288171.0,
-      "change_24h_pct": 1.24,
-      "range_24h_pct": 7.11
+      "screener_note": "Vol 24h $282.6M | Chg +1.84% | Range 3.2%",
+      "quote_volume_24h": 282594987.0,
+      "change_24h_pct": 1.84,
+      "range_24h_pct": 3.15
     },
     {
       "symbol": "SOLUSDT",
@@ -74,10 +74,10 @@
       "tp_atr_mult": 2.1,
       "max_candles_15m": 16,
       "max_candles_1h": 16,
-      "screener_note": "Vol 24h $250.0M | Chg +0.03% | Range 7.9%",
-      "quote_volume_24h": 250007293.0,
-      "change_24h_pct": 0.03,
-      "range_24h_pct": 7.87
+      "screener_note": "Vol 24h $100.1M | Chg +2.25% | Range 3.6%",
+      "quote_volume_24h": 100140397.0,
+      "change_24h_pct": 2.25,
+      "range_24h_pct": 3.59
     },
     {
       "symbol": "XRPUSDT",
@@ -91,27 +91,10 @@
       "tp_atr_mult": 2.1,
       "max_candles_15m": 16,
       "max_candles_1h": 16,
-      "screener_note": "Vol 24h $99.0M | Chg -1.42% | Range 6.2%",
-      "quote_volume_24h": 98984763.0,
-      "change_24h_pct": -1.42,
-      "range_24h_pct": 6.17
-    },
-    {
-      "symbol": "ZAMAUSDT",
-      "label": "ZAMA/USDT",
-      "keywords": [
-        "zama"
-      ],
-      "risk_tier": "HIGH_RISK",
-      "sub_strategy": "PRE_BREAKOUT_VOL3X",
-      "sl_atr_mult": 1.7,
-      "tp_atr_mult": 2.7,
-      "max_candles_15m": 16,
-      "max_candles_1h": 16,
-      "screener_note": "[RADAR PRA-LEDAKAN Vol 6.9x | RSI1d 63] PosHigh 56% | Chg +11.60%",
-      "quote_volume_24h": 12318078.0,
-      "change_24h_pct": 11.6,
-      "range_24h_pct": 27.28
+      "screener_note": "Vol 24h $45.5M | Chg +2.18% | Range 2.7%",
+      "quote_volume_24h": 45516837.0,
+      "change_24h_pct": 2.18,
+      "range_24h_pct": 2.72
     },
     {
       "symbol": "HYPEUSDT",
@@ -125,16 +108,16 @@
       "tp_atr_mult": 2.7,
       "max_candles_15m": 16,
       "max_candles_1h": 16,
-      "screener_note": "[PRE-BREAKOUT] PosHigh 76% | Vol $82.8M | Chg +7.72%",
-      "quote_volume_24h": 82820190.0,
-      "change_24h_pct": 7.72,
-      "range_24h_pct": 11.88
+      "screener_note": "[RADAR PRA-LEDAKAN Vol 2.3x | RSI1d 66] PosHigh 92% | Chg +3.85%",
+      "quote_volume_24h": 40741634.0,
+      "change_24h_pct": 3.85,
+      "range_24h_pct": 5.26
     },
     {
-      "symbol": "ZECUSDT",
-      "label": "ZEC/USDT",
+      "symbol": "ENAUSDT",
+      "label": "ENA/USDT",
       "keywords": [
-        "zec"
+        "ena"
       ],
       "risk_tier": "HIGH_RISK",
       "sub_strategy": "PRE_BREAKOUT",
@@ -142,16 +125,33 @@
       "tp_atr_mult": 2.7,
       "max_candles_15m": 16,
       "max_candles_1h": 16,
-      "screener_note": "[PRE-BREAKOUT] PosHigh 58% | Vol $244.4M | Chg +7.82%",
-      "quote_volume_24h": 244423380.0,
-      "change_24h_pct": 7.82,
-      "range_24h_pct": 15.76
+      "screener_note": "[PRE-BREAKOUT] PosHigh 77% | Vol $20.5M | Chg +6.11%",
+      "quote_volume_24h": 20477967.0,
+      "change_24h_pct": 6.11,
+      "range_24h_pct": 9.07
     },
     {
-      "symbol": "ENJUSDT",
-      "label": "ENJ/USDT",
+      "symbol": "STRKUSDT",
+      "label": "STRK/USDT",
       "keywords": [
-        "enj"
+        "strk"
+      ],
+      "risk_tier": "HIGH_RISK",
+      "sub_strategy": "PRE_BREAKOUT",
+      "sl_atr_mult": 1.7,
+      "tp_atr_mult": 2.7,
+      "max_candles_15m": 16,
+      "max_candles_1h": 16,
+      "screener_note": "[PRE-BREAKOUT] PosHigh 59% | Vol $31.6M | Chg +6.48% | DNA 8x/1y",
+      "quote_volume_24h": 31569053.0,
+      "change_24h_pct": 6.48,
+      "range_24h_pct": 14.78
+    },
+    {
+      "symbol": "BICOUSDT",
+      "label": "BICO/USDT",
+      "keywords": [
+        "bico"
       ],
       "risk_tier": "HIGH_RISK",
       "sub_strategy": "TOP_24H_MOVER",
@@ -159,16 +159,16 @@
       "tp_atr_mult": 2.7,
       "max_candles_15m": 16,
       "max_candles_1h": 16,
-      "screener_note": "[TOP 24H] Vol $26.1M | Chg +36.96% | Range 76.5%",
-      "quote_volume_24h": 26057080.0,
-      "change_24h_pct": 36.96,
-      "range_24h_pct": 76.55
+      "screener_note": "[TOP 24H] Vol $10.6M | Chg +39.04% | Range 78.0%",
+      "quote_volume_24h": 10590784.0,
+      "change_24h_pct": 39.04,
+      "range_24h_pct": 77.98
     },
     {
-      "symbol": "MINAUSDT",
-      "label": "MINA/USDT",
+      "symbol": "C98USDT",
+      "label": "C98/USDT",
       "keywords": [
-        "mina"
+        "c98"
       ],
       "risk_tier": "HIGH_RISK",
       "sub_strategy": "TOP_24H_MOVER",
@@ -176,10 +176,10 @@
       "tp_atr_mult": 2.7,
       "max_candles_15m": 16,
       "max_candles_1h": 16,
-      "screener_note": "[TOP 24H] Vol $12.1M | Chg +21.23% | Range 53.4%",
-      "quote_volume_24h": 12147667.0,
-      "change_24h_pct": 21.23,
-      "range_24h_pct": 53.36
+      "screener_note": "[TOP 24H] Vol $10.4M | Chg +11.20% | Range 71.7%",
+      "quote_volume_24h": 10363366.0,
+      "change_24h_pct": 11.2,
+      "range_24h_pct": 71.71
     }
   ],
   "timeframes": [
@@ -190,5 +190,5 @@
     "https://data-api.binance.vision/api/v3/klines",
     "https://api.binance.com/api/v3/klines"
   ],
-  "watchlist_date_wib": "2027-01-01"
+  "watchlist_date_wib": "2027-01-02"
 }

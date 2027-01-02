@@ -1,6 +1,6 @@
 {
   "version": "1.1-unified-brain",
-  "compiled_at_wib": "2027-01-02T07:01:01+07:00",
+  "compiled_at_wib": "2027-01-02T07:30:52+07:00",
   "shared_parameters": {
     "min_volume_ratio": 1.3,
     "buy_threshold_adj": 0,
@@ -35,7 +35,7 @@
     },
     "MAIN_V33": {
       "sim_id": "MAIN_V33",
-      "updated_at_wib": "2027-01-02T07:00:56+07:00",
+      "updated_at_wib": "2027-01-02T07:30:49+07:00",
       "sample_trades": 50,
       "wins": 24,
       "losses": 26,
@@ -52,7 +52,7 @@
     },
     "MOONSHOT_LAB": {
       "sim_id": "MOONSHOT_LAB",
-      "updated_at_wib": "2027-01-02T07:00:56+07:00",
+      "updated_at_wib": "2027-01-02T07:30:49+07:00",
       "sample_trades": 40,
       "wins": 21,
       "losses": 19,
@@ -69,7 +69,7 @@
     },
     "REAL_MODE_AMAN": {
       "sim_id": "REAL_MODE_AMAN",
-      "updated_at_wib": "2027-01-02T07:00:56+07:00",
+      "updated_at_wib": "2027-01-02T07:30:49+07:00",
       "sample_trades": 7,
       "wins": 2,
       "losses": 5,
@@ -86,7 +86,7 @@
     },
     "REAL_MODE_NEKAT": {
       "sim_id": "REAL_MODE_NEKAT",
-      "updated_at_wib": "2027-01-02T07:00:56+07:00",
+      "updated_at_wib": "2027-01-02T07:30:49+07:00",
       "sample_trades": 30,
       "wins": 21,
       "losses": 9,
@@ -158,18 +158,6 @@
       "starts_at_wib": "2027-01-02T03:59:59+07:00",
       "expires_at_wib": "2027-01-02T09:59:59+07:00",
       "reason": "v3.3 1h LOSS (-1.3%, TREND_BERUBAH)"
-    },
-    {
-      "symbol": "REDUSDT",
-      "blocked_direction": "BUY",
-      "rule_code": "FALLING_KNIFE_TRAP_12H",
-      "source_sims": [
-        "MOONSHOT_M4",
-        "MOONSHOT_M6_TRAP_RADAR"
-      ],
-      "starts_at_wib": "2026-12-30T19:44:59+07:00",
-      "expires_at_wib": "2027-01-02T07:29:59+07:00",
-      "reason": "M6 membuktikan BUY pucuk REDUSDT kena LIQUIDATED (-100%) | M4 Over-Pump Short mendeteksi lonjakan ekstrem REDUSDT | M6 membuktikan pisau jatuh REDUSDT kena LOSS"
     }
   ],
   "recent_ban_windows_72h": [
@@ -381,7 +369,7 @@
       "source_sims": [
         "MOONSHOT_M6_TRAP_RADAR"
       ],
-      "starts_at_wib": "2026-12-30T07:14:59+07:00",
+      "starts_at_wib": "2026-12-30T17:44:59+07:00",
       "expires_at_wib": "2026-12-31T05:44:59+07:00",
       "reason": "M6 membuktikan pisau jatuh FRAXUSDT kena LIQUIDATED"
     },
